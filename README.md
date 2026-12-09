@@ -69,6 +69,27 @@ Drop a `.mid` file into `songs/` and add an entry to `songs/index.json`:
 If you add files or scripts, also add them to the `CORE` list in `sw.js` (or bump `CACHE`) so
 installed copies refresh.
 
+## Keeping it out of search engines
+
+The app is marked non-indexable in three ways:
+
+- `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">` in `index.html`
+- `robots.txt` disallowing everything (search engines and the common AI crawlers)
+- recommended: an `X-Robots-Tag` response header from your web server, which also covers the
+  `.mid`, `.json` and `.js` files that a meta tag can't reach:
+
+  nginx:
+  ```
+  add_header X-Robots-Tag "noindex, nofollow, noarchive, nosnippet" always;
+  ```
+  Apache:
+  ```
+  Header set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
+  ```
+
+These are requests that well-behaved crawlers honour; they don't stop anyone who has the URL. If the
+site must be genuinely private, add HTTP basic auth (or similar) at the web server as well.
+
 ## About the bundled MIDI files
 
 The files in `songs/` are third-party arrangements of copyrighted songs, included here for personal
