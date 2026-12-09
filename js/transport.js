@@ -33,6 +33,7 @@ function setRunning(r) {
   running = r;
   $('playBtn').textContent = mode === 'free' ? '↺ Restart' : r ? '⏸ Pause' : '▶ Play';
   if (r) ctx();
+  keepAwake(r);
 }
 function finish() {
   let msg = 'Range complete 🎉';
@@ -67,9 +68,10 @@ function tryMatch() {
 }
 
 function frame(ts) {
+  requestAnimationFrame(frame);            // first, so a drawing error can never stop the loop
   const dtReal = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
   if (mode === 'free') {
-    fpos += (ptr - fpos) * Math.min(1, dtReal * 12);
+    fpos = document.body.classList.contains('calm') ? ptr : fpos + (ptr - fpos) * Math.min(1, dtReal * 12);
     if (ptr >= endPtr && endPtr > startPtr && !freeDone) {
       freeDone = true;
       if ($('loop').checked) { loops++; const l = loops; resetRange(); $('fb').textContent = 'Range complete · loop ' + l; }
@@ -103,7 +105,7 @@ function frame(ts) {
     pos = np;
     if (pos >= endT && ptr >= endPtr) finish();
   }
-  updateKeys(); followScroll(); drawLane(); drawOverview(); updateInfo();
-  requestAnimationFrame(frame);
+  updateKeys(); followScroll();
+  for (const fn of [drawLane, drawSheet, drawOverview, updateInfo]) { try { fn(); } catch (e) { if (!frame.warned) { frame.warned = true; console.error(e); } } }
 }
 

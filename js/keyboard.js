@@ -2,6 +2,13 @@
 // ====================================================================
 // keyboard DOM + geometry
 // ====================================================================
+let kbWhites = 0;
+// 'fit' = whole keyboard always visible, never moves. 'zoom'/'follow' = bigger keys on a sideways-scrolling stage.
+function applyKbMode() {
+  const fit = (typeof prefs === 'undefined' ? 'fit' : prefs.kb) === 'fit';
+  $('stageInner').style.minWidth = fit ? '' : (kbWhites * 18) + 'px';
+  if (fit) $('stageWrap').scrollLeft = 0;
+}
 function buildKeyboard() {
   lo = score.lo - (score.lo % 12);                 // down to a C
   hi = score.hi + (11 - score.hi % 12);            // up to a B
@@ -10,7 +17,7 @@ function buildKeyboard() {
   const kb = $('kb'); kb.innerHTML = ''; keyEls = {}; geom = {};
   let whites = 0; for (let m = lo; m <= hi; m++) if (!IS_BLACK[m % 12]) whites++;
   const w = 1 / whites; let wi = 0;
-  $('stageInner').style.minWidth = (whites * 18) + 'px';       // narrow screens scroll sideways instead of cramming keys
+  kbWhites = whites; applyKbMode();
   const showAll = whites <= 32;
   for (let m = lo; m <= hi; m++) {
     const black = IS_BLACK[m % 12];
@@ -75,7 +82,7 @@ let followX = null, userScrollUntil = 0;
 ['touchmove', 'wheel'].forEach(ev => $('stageWrap').addEventListener(ev, () => { userScrollUntil = performance.now() + 4000; }, { passive: true }));
 function followScroll() {
   const w = $('stageWrap');
-  if (followX === null || w.scrollWidth <= w.clientWidth + 2 || performance.now() < userScrollUntil) return;
+  if (prefs.kb !== 'follow' || followX === null || w.scrollWidth <= w.clientWidth + 2 || performance.now() < userScrollUntil) return;
   const want = Math.max(0, Math.min(w.scrollWidth - w.clientWidth, followX * $('stageInner').clientWidth - w.clientWidth / 2));
   if (Math.abs(want - w.scrollLeft) > 1) w.scrollLeft += (want - w.scrollLeft) * 0.12;
 }

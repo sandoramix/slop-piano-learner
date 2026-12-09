@@ -41,6 +41,15 @@
   #stageWrap { padding:0; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
   #stageInner { position:relative; }
   #lane { width:100%; height:340px; display:block; }
+  /* sheet / falling / both */
+  #sheet { width:100%; height:230px; display:none; background:#0e1119; touch-action:manipulation; }
+  body[data-view="sheet"] #sheet, body[data-view="both"] #sheet { display:block; }
+  body[data-view="sheet"] #lane { display:none; }
+  body[data-view="sheet"] #sheet { height:340px; }
+  body[data-view="both"] #sheet { height:210px; border-bottom:2px solid var(--line); }
+  body[data-view="both"] #lane { height:230px; }
+  #viewSeg label { padding:7px 11px; }
+  body.calm .key.target { animation:none; }
   #kb { position:relative; height:130px; user-select:none; touch-action:manipulation; background:#000; }
   .key { position:absolute; top:0; cursor:pointer; --c:var(--target); }
   .key.w { height:100%; background:#f4f4f6; border:1px solid #777; border-radius:0 0 5px 5px; z-index:1; }
@@ -107,6 +116,13 @@
     .row { gap:8px; }
     #songPick { flex:1; min-width:0; }
     #lane { height:40vh; min-height:210px; }
+    body[data-view="sheet"] #sheet { height:42vh; min-height:230px; }
+    body[data-view="both"] #sheet { height:24vh; min-height:150px; }
+    body[data-view="both"] #lane { height:26vh; min-height:130px; }
+    #viewSeg { flex:1; width:auto; }
+    #viewSeg label { padding:11px 2px; }
+    #fsBtn { white-space:nowrap; padding:7px 12px; }
+    .fsTxt { display:none; }
     #kb { height:96px; }
     #ov { height:46px; }
     #handL svg, #handR svg { width:84px; height:54px; }
@@ -138,8 +154,33 @@
     #handL svg, #handR svg { width:72px; height:46px; }
     #fb { min-width:0; }
   }
+  /* phone held sideways / fullscreen: everything on one screen, stage fills what is left */
   @media (max-height: 520px) and (orientation: landscape) {
-    #lane { height:46vh; min-height:110px; }
-    #kb { height:70px; }
-    #handL, #handR { display:none; }
+    main { padding:4px 8px; gap:4px; }
+    main > .row:first-child { display:none; }
+    #handsPanel, #ovPanel { display:none; }
+    .panel { padding:4px 8px; }
+    button, select, input[type=number] { min-height:34px; padding-top:3px; padding-bottom:3px; }
+    #topPanel { order:1; } #transPanel { order:2; } #stageWrap { order:3; } #optsDet { order:6; }
+    main > details.panel:not(#optsDet), main > p.hint { order:9; }
+    #topPanel > span { display:none; }
+    #topPanel .spacer { display:none; }
+    #songPick { flex:1; max-width:none; }
+    #topPanel .meter { width:70px; }
+    #transPanel .seg label { padding:5px 8px; font-size:14px; }
+    #transPanel button.big { font-size:15px; padding:4px 12px; }
+    #transPanel { gap:6px; }
+    #transPanel .spacer { display:none; }
+    #viewSeg { width:auto; flex:0 0 auto; }
+    .fsTxt { display:none; }
+    .moreBtn { display:inline-flex; align-items:center; justify-content:center; }
+    #moreCtl { display:none; width:100%; flex-wrap:wrap; gap:6px; }
+    #moreCtl.open { display:flex; }
+    #songPanel { position:fixed; left:8px; right:8px; top:46px; width:auto; max-height:calc(100dvh - 56px); }
+    #songList { max-height:calc(100dvh - 120px); }
+    #stageWrap { height:calc(100dvh - 120px); min-height:150px; display:flex; flex-direction:column; }
+    #stageInner { flex:1; min-height:0; display:flex; flex-direction:column; }
+    #lane, #sheet { flex:1 1 0; height:0 !important; min-height:50px; }
+    body[data-view="both"] #sheet { flex:1.3 1 0; }
+    #kb { flex:none; height:60px; }
   }

@@ -170,6 +170,7 @@ function assignHands(notes) {
   }
 }
 function fingerAll(sc) {
+  sc._sheet = null;
   sc.notes.forEach(n => { n.f = 0; n.hand = ''; });
   const split = [];
   sc.notes.forEach(n => { const h = sc.tracks[n.tr].hand; if (h === 'split') split.push(n); else n.hand = h; });

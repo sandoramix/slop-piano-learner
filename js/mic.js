@@ -30,13 +30,13 @@ async function startMic() {
   analyser = c.createAnalyser();
   c.createMediaStreamSource(stream).connect(analyser);
   sizeAnalyser();
-  $('micBtn').textContent = '🎤 Mic on'; $('micBtn').classList.add('on');
+  $('micBtn').textContent = '🎤 Mic on'; $('micBtn').classList.add('on'); keepAwake(true);
   setStatus('Listening…');
 }
 function stopMic() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null; analyser = null;
-  $('micBtn').textContent = '🎤 Start mic'; $('micBtn').classList.remove('on');
+  $('micBtn').textContent = '🎤 Start mic'; $('micBtn').classList.remove('on'); keepAwake(false);
   $('lvl').style.width = '0'; setStatus('Mic off');
 }
 function setStatus(t, err) { $('status').textContent = t; $('status').classList.toggle('err', !!err); }

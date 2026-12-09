@@ -29,7 +29,9 @@ hosting it for other devices (e.g. your phone) put it behind TLS.
 - Sounds: sampled grand piano (Salamander, fetched from `tonejs.github.io` on first use), electric
   piano, organ, music box, synth.
 - Record what you play and export it as a MIDI file.
-- Installable on phones (web app manifest + service worker for offline use). Responsive layout.
+- **Sheet view**: grand-staff notation drawn from the score (key signature, accidentals, chords, note lengths, bar numbers), shown alone or together with the falling notes. It turns pages instead of scrolling; tap a bar (while stopped) to start from there. Rests, beams and ties are not drawn.
+- **Made for phones**: the keyboard fits the screen and never moves (optional zoomed modes in Settings), Calm mode removes pulsing and gliding, a Fullscreen button (Android) locks landscape, the screen stays awake while you practise, and the layout fills the screen when held sideways. Free mode + Sheet view has nothing moving at all except page turns.
+- Installable on phones (web app manifest, opens fullscreen when installed; service worker for offline use).
 
 ## Layout
 

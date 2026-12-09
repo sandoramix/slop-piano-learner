@@ -56,6 +56,7 @@ $('moreBtn').onclick = () => $('moreCtl').classList.toggle('open');
 if (matchMedia('(max-width: 760px)').matches) $('optsDet').open = false;   // keep phones uncluttered
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 initPicker();
+initMobile();
 (async function init() {
   await loadSongIndex();                          // bundled MIDI list from songs/index.json
   fillSongs('b:C major scale');

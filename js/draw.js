@@ -2,11 +2,11 @@
 // ====================================================================
 // drawing
 // ====================================================================
-const lane = $('lane'), ov = $('ov');
+const lane = $('lane'), ov = $('ov'), sheetCv = $('sheet');
 let ovBase = document.createElement('canvas');
 function resizeCanvases() {
   const dpr = window.devicePixelRatio || 1;
-  for (const c of [lane, ov]) { c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); c._dpr = dpr; }
+  for (const c of [lane, ov, sheetCv]) { c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); c._dpr = dpr; }
   ovBase.width = ov.width; ovBase.height = ov.height;
   if (score) drawOverviewBase();
 }
@@ -15,7 +15,7 @@ function rrect(g, x, y, w, h, r) {
   if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
 }
 function drawLane() {
-  if (!score) return;
+  if (!score || document.body.dataset.view === 'sheet') return;
   const g = lane.getContext('2d'), dpr = lane._dpr || 1, W = lane.clientWidth, H = lane.clientHeight;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#0e1119'; g.fillRect(0, 0, W, H);
@@ -129,7 +129,7 @@ function drawOverviewBase() {
   score.measures.forEach(m => { g.fillRect(Math.round(m.t0 / score.end * W), 0, 1, 5); });
 }
 function drawOverview() {
-  if (!score) return;
+  if (!score || !ov.width || !ov.height || !ovBase.width || !ovBase.height) return;    // hidden (landscape): nothing to draw
   const g = ov.getContext('2d'), dpr = ov._dpr || 1, W = ov.clientWidth, H = ov.clientHeight;
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ovBase, 0, 0);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);

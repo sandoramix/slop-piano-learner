@@ -14,7 +14,7 @@
 <title>Piano Practice</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body data-view="falling">
 <div id="drop">Drop MusicXML / MXL / MIDI file</div>
 <main>
   <div class="row">
@@ -52,6 +52,12 @@
       <label title="Time never stops; play in rhythm, get timing feedback"><input type="radio" name="mode" value="along">Play along</label>
       <label title="App plays the piece for you"><input type="radio" name="mode" value="demo">Watch</label>
     </div>
+    <div class="seg" id="viewSeg" title="What to show above the keyboard">
+      <label><input type="radio" name="view" value="falling" checked>Falling</label>
+      <label><input type="radio" name="view" value="sheet">Sheet</label>
+      <label><input type="radio" name="view" value="both">Both</label>
+    </div>
+    <button id="fsBtn" title="Fullscreen (locks to landscape)"><span class="fsIcon">⛶</span><span class="fsTxt"> Fullscreen</span></button>
     <div class="row" id="moreCtl">
     <label>Speed <input type="range" id="speed" min="20" max="150" value="100" style="width:110px"><b id="speedV" style="color:var(--text);width:42px">100%</b></label>
     <span style="width:1px;height:26px;background:var(--line)"></span>
@@ -84,6 +90,7 @@
 
   <div class="panel" id="stageWrap">
     <div id="stageInner">
+      <canvas id="sheet"></canvas>
       <canvas id="lane"></canvas>
       <div id="kb"></div>
     </div>
@@ -97,6 +104,8 @@
       <label>Mic delay <input type="range" id="lat" min="0" max="400" value="120" style="width:90px"><b id="latV" style="color:var(--text)">120ms</b></label>
       <label><input type="checkbox" id="anyOct"> Accept any octave</label>
       <label><input type="checkbox" id="labels" checked> Key labels</label>
+      <label title="Fit: the whole keyboard is always on screen and never moves. Zoomed: bigger keys, you scroll yourself.">Keyboard <select id="kbMode"><option value="fit">Fit screen (never moves)</option><option value="zoom">Zoomed, I scroll</option><option value="follow">Zoomed, follows notes</option></select></label>
+      <label title="No pulsing keys, no gliding"><input type="checkbox" id="calm"> Calm mode</label>
       <label>Block labels <select id="lblMode"><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">None</option></select></label>
       <label>Sound <select id="inst">
         <option value="piano">Real piano (samples)</option>
@@ -147,6 +156,8 @@
 <script src="js/keyboard.js"></script>
 <script src="js/transport.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/mobile.js"></script>
 <script src="js/mic.js"></script>
 <script src="js/recorder.js"></script>
 <script src="js/controls.js"></script>
