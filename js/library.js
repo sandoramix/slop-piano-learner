@@ -45,6 +45,7 @@ function fillSongs(sel) {
   Object.keys(BUILTIN).forEach(k => add('b:' + k, k));
   if (sel) s.value = sel;
   $('delSong').hidden = !s.value.startsWith('l:');
+  renderPicker();
 }
 function loadScore(sc) {
   setRunning(false); loops = 0; octShift = 0; $('octV').textContent = '0';

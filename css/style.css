@@ -75,6 +75,25 @@
   .moreBtn { display:none; }
 
   /* ---------- phones / small tablets ---------- */
+  /* song picker */
+  #songPick { position:relative; min-width:230px; max-width:420px; }
+  #songBtn { width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left; }
+  #songBtnText { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pkCaret { color:var(--dim); }
+  #songPanel { position:absolute; z-index:30; top:calc(100% + 6px); left:0; width:max(100%, 500px); background:var(--panel);
+    border:1px solid var(--line); border-radius:12px; padding:8px; box-shadow:0 12px 32px rgba(0,0,0,.55); }
+  #songPanel[hidden] { display:none; }
+  #songSearch { width:100%; cursor:text; margin-bottom:6px; }
+  #songList { max-height:60vh; overflow-y:auto; overscroll-behavior:contain; }
+  .pkGroup { position:sticky; top:0; background:var(--panel); color:var(--dim); font-size:11px; letter-spacing:.06em;
+    text-transform:uppercase; padding:8px 8px 4px; }
+  .pkItem { padding:7px 10px; border-radius:8px; cursor:pointer; }
+  .pkItem.act { background:#2e3550; }
+  .pkItem.cur .pkTitle { color:var(--target); font-weight:600; }
+  .pkTitle { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pkSub { color:var(--dim); font-size:12px; }
+  .pkEmpty { color:var(--dim); padding:14px 10px; text-align:center; }
+
   @media (max-width: 760px) {
     main { padding:8px; padding-left:max(8px, env(safe-area-inset-left)); padding-right:max(8px, env(safe-area-inset-right)); gap:8px; }
     .panel { padding:8px 10px; border-radius:10px; }
@@ -86,7 +105,7 @@
     .seg label { flex:1; text-align:center; padding:11px 2px; font-size:14px; }
     label { white-space:normal; }
     .row { gap:8px; }
-    #songSel { flex:1; min-width:0; }
+    #songPick { flex:1; min-width:0; }
     #lane { height:40vh; min-height:210px; }
     #kb { height:96px; }
     #ov { height:46px; }
@@ -102,7 +121,11 @@
     #topPanel { order:1; } #transPanel { order:2; } #stageWrap { order:3; } #handsPanel { order:4; }
     #ovPanel { order:5; } #optsDet { order:6; }
     main > details.panel:not(#optsDet), main > p.hint { order:9; }
-    #songSel { order:-1; flex:1 1 100%; }
+    #songPick { order:-1; flex:1 1 100%; }
+    #songPanel { position:fixed; left:8px; right:8px; top:60px; width:auto; max-height:calc(100vh - 76px); }
+    #songList { max-height:calc(100vh - 150px); }
+    .pkItem { padding:12px 12px; }
+    .pkTitle { white-space:normal; }
     #topPanel .spacer { display:none; }
     #topPanel button.primary { flex:1 1 auto; white-space:nowrap; padding:7px 8px; }
     #topPanel .meter { flex:1 1 40px; }

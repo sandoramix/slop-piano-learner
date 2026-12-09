@@ -50,6 +50,7 @@ js/mic.js             microphone analysis (spectrum peaks)
 js/recorder.js        record playing, write MIDI
 js/controls.js        hand pick, octave shift, sound selector wiring
 js/library.js         saved/bundled songs, importing files
+js/picker.js          searchable song picker
 js/main.js            event wiring and start-up
 songs/                bundled MIDI files + index.json
 manifest.webmanifest, sw.js, icon.svg    installable-app files
@@ -63,8 +64,11 @@ The scripts are classic (non-module) scripts that share one global scope, so fil
 Drop a `.mid` file into `songs/` and add an entry to `songs/index.json`:
 
 ```json
-{ "title": "My Song", "file": "my-song.mid", "credit": "Arranged by Someone" }
+{ "title": "My Song", "file": "my-song.mid", "credit": "Arranged by Someone", "len": "2:30", "notes": 900 }
 ```
+
+credit, len and 
+otes are optional and only shown in the picker.
 
 If you add files or scripts, also add them to the `CORE` list in `sw.js` (or bump `CACHE`) so
 installed copies refresh.

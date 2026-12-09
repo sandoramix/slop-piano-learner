@@ -27,7 +27,14 @@
   <div class="panel row" id="topPanel">
     <button id="importBtn" class="primary">📂 Import sheet</button>
     <input type="file" id="file" accept=".mid,.midi,.mxl,.musicxml,.xml" hidden>
-    <select id="songSel"></select>
+    <div id="songPick">
+      <button id="songBtn" aria-haspopup="listbox" aria-expanded="false"><span id="songBtnText">Choose a song…</span><span class="pkCaret">▾</span></button>
+      <div id="songPanel" hidden>
+        <input type="text" id="songSearch" placeholder="Search songs…" autocomplete="off" spellcheck="false">
+        <div id="songList" role="listbox"></div>
+      </div>
+      <select id="songSel" hidden></select>
+    </div>
     <button id="delSong" title="Remove from library" hidden>🗑</button>
     <div class="spacer"></div>
     <button id="micBtn" class="primary">🎤 Start mic</button>
@@ -144,6 +151,7 @@
 <script src="js/recorder.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/library.js"></script>
+<script src="js/picker.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

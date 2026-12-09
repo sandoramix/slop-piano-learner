@@ -1,11 +1,11 @@
 // Offline cache: network first (so updates show up), cache as fallback.
 // Core files are cached at install; everything else (songs, piano samples) is cached after first use.
-const CACHE = 'piano-practice-v2';
+const CACHE = 'piano-practice-v3';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './icon.svg', './css/style.css',
   './js/util.js', './js/score.js', './js/musicxml.js', './js/midi.js', './js/state.js', './js/fingering.js',
   './js/audio.js', './js/keyboard.js', './js/transport.js', './js/draw.js', './js/mic.js', './js/recorder.js',
-  './js/controls.js', './js/library.js', './js/main.js', './songs/index.json',
+  './js/controls.js', './js/library.js', './js/picker.js', './js/main.js', './songs/index.json',
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}));
