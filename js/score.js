@@ -22,15 +22,27 @@ function finalize(sc) {
 }
 // guess which hand each track is for (user can override in the track list)
 function resolveHands(sc) {
+  const guessed = [];   // tracks whose hand came from pitch only (not a name or the file)
   sc.tracks.forEach((t, i) => {
     if (t.hand === 'R' || t.hand === 'L' || t.hand === 'split') return;
+    t.name = (t.name || '').replace(/\0/g, '').trim();
     const ps = sc.notes.filter(n => n.tr === i).map(n => n.midi).sort((a, b) => a - b);
     const q = f => ps[Math.min(ps.length - 1, Math.floor(ps.length * f))];
+    t.med = q(0.5);
     if (/left|\bLH\b|bass|lower/i.test(t.name)) t.hand = 'L';
     else if (/right|\bRH\b|treble|upper/i.test(t.name)) t.hand = 'R';
-    else if (q(0.1) < 57 && q(0.9) > 69) t.hand = 'split';
-    else t.hand = q(0.5) < 60 ? 'L' : 'R';
+    else {
+      guessed.push(t);
+      if (q(0.1) < 57 && q(0.9) > 69) t.hand = 'split';
+      else t.hand = q(0.5) < 60 ? 'L' : 'R';
+    }
   });
+  // Several tracks but nobody on the left: the lowest track is the left hand (a "split" track next to a
+  // right-hand track would otherwise dump its high notes on top of that right hand).
+  if (sc.tracks.length > 1 && guessed.length && !sc.tracks.some(t => t.hand === 'L')) {
+    const low = guessed.reduce((a, b) => (b.med < a.med ? b : a));
+    low.hand = 'L';
+  }
 }
 
 // ---------- simple note list ----------
