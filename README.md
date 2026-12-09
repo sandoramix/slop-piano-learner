@@ -1,0 +1,76 @@
+# Piano Practice
+
+A browser app for practising piano songs. Falling notes show *what* and *when*, the keyboard and a
+two-hand diagram show *which finger*, and the microphone listens so the song waits for you.
+No build step, no dependencies: plain HTML, CSS and JavaScript.
+
+## Run it
+
+Serve the folder over HTTP (opening `index.html` straight from disk won't load the bundled songs):
+
+```
+python -m http.server 8000
+```
+
+Open <http://localhost:8000>. The microphone only works on `localhost` or an **https** page, so when
+hosting it for other devices (e.g. your phone) put it behind TLS.
+
+## Features
+
+- Import MusicXML (`.musicxml`, `.xml`, `.mxl`) or MIDI (`.mid`) files, e.g. exported from MuseScore.
+  Imports are kept in the browser's local storage.
+- Modes: **Wait for me** (time stops until you play the lit keys), **Free** (no rhythm, next notes
+  lined up), **Play along** (timing feedback), **Watch** (the app plays it).
+- Mic listening with chord detection, or click the on-screen keys.
+- Hand and finger suggestions (from the file's fingering marks when present, otherwise computed:
+  hand split per chord, reach limits, held notes, thumb-under/over).
+- Practice one hand (other hand dim / hidden / played for you), loop any bar range, change speed,
+  shift octaves, metronome.
+- Sounds: sampled grand piano (Salamander, fetched from `tonejs.github.io` on first use), electric
+  piano, organ, music box, synth.
+- Record what you play and export it as a MIDI file.
+- Installable on phones (web app manifest + service worker for offline use). Responsive layout.
+
+## Layout
+
+```
+index.html            page markup; loads the scripts below in this order
+css/style.css         styles (including the phone layout)
+js/util.js            constants and small helpers
+js/score.js           score model, hand guessing, simple melodies
+js/musicxml.js        MusicXML + MXL (zip) parser
+js/midi.js            MIDI parser
+js/state.js           shared state, per-note "role" (play / dim / hide / backing)
+js/fingering.js       hand assignment + fingering search, hand diagram
+js/audio.js           sounds (sampled piano + synths), metronome click
+js/keyboard.js        on-screen keyboard, key highlighting, auto-scroll
+js/transport.js       steps, bar range, play/pause, matching, main frame loop
+js/draw.js            falling-notes lane, free-mode lane, overview strip
+js/mic.js             microphone analysis (spectrum peaks)
+js/recorder.js        record playing, write MIDI
+js/controls.js        hand pick, octave shift, sound selector wiring
+js/library.js         saved/bundled songs, importing files
+js/main.js            event wiring and start-up
+songs/                bundled MIDI files + index.json
+manifest.webmanifest, sw.js, icon.svg    installable-app files
+```
+
+The scripts are classic (non-module) scripts that share one global scope, so file order in
+`index.html` matters.
+
+## Adding bundled songs
+
+Drop a `.mid` file into `songs/` and add an entry to `songs/index.json`:
+
+```json
+{ "title": "My Song", "file": "my-song.mid", "credit": "Arranged by Someone" }
+```
+
+If you add files or scripts, also add them to the `CORE` list in `sw.js` (or bump `CACHE`) so
+installed copies refresh.
+
+## About the bundled MIDI files
+
+The files in `songs/` are third-party arrangements of copyrighted songs, included here for personal
+practice. If you publish this repository, check you have the right to redistribute them or remove
+them from `songs/` and `songs/index.json` first.

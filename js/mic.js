@@ -1,0 +1,109 @@
+'use strict';
+// ====================================================================
+// mic analysis (polyphonic via spectrum peaks)
+// ====================================================================
+let analyser = null, stream = null, fbuf = null, tbuf = null, sr = 44100;
+let active = new Set(), activeKeys = new Set(), lastRms = 0, prevCand = new Set();
+const gateOf = sens => 0.03 * Math.pow(0.04, (sens - 1) / 99);   // sens 1 -> 0.03 rms, sens 100 -> 0.0012
+function showGate() { $('gate').style.left = Math.min(100, gateOf(+$('sens').value) * 600) + '%'; }
+const injected = new Map();
+function inject(m) { injected.set(m, performance.now() + 260); injectOnset = true; }
+let injectOnset = false;
+
+// only listen around the piece's own range (rumble/hum far outside it is ignored)
+function detRange() { return [Math.max(lo, score.lo - 7), Math.min(hi, score.hi + 7)]; }
+function sizeAnalyser() {
+  if (!analyser || !score) return;
+  // finer frequency resolution for lower pieces: need ~1.6 FFT bins per semitone at the lowest note
+  const target = freqOf(detRange()[0]) * 0.0595 / 1.6;
+  let fft = 8192; while (fft < 32768 && sr / fft > target) fft *= 2;
+  analyser.fftSize = fft;
+  analyser.smoothingTimeConstant = 0;
+  fbuf = new Float32Array(analyser.frequencyBinCount);
+  tbuf = new Float32Array(analyser.fftSize);
+}
+async function startMic() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { setStatus('Mic blocked: ' + e.message + ' (use localhost or https)', true); return; }
+  const c = ctx(); sr = c.sampleRate;
+  analyser = c.createAnalyser();
+  c.createMediaStreamSource(stream).connect(analyser);
+  sizeAnalyser();
+  $('micBtn').textContent = '🎤 Mic on'; $('micBtn').classList.add('on');
+  setStatus('Listening…');
+}
+function stopMic() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; analyser = null;
+  $('micBtn').textContent = '🎤 Start mic'; $('micBtn').classList.remove('on');
+  $('lvl').style.width = '0'; setStatus('Mic off');
+}
+function setStatus(t, err) { $('status').textContent = t; $('status').classList.toggle('err', !!err); }
+
+function analyse() {
+  const now = performance.now();
+  let onset = injectOnset; injectOnset = false;
+  const act = new Set();
+  const micMuted = (mode === 'demo' && running) || now < muteUntil;
+  if (analyser && !micMuted) {
+    analyser.getFloatTimeDomainData(tbuf);
+    let s = 0; const n0 = tbuf.length - 1024;
+    for (let i = n0; i < tbuf.length; i++) s += tbuf[i] * tbuf[i];
+    const rms = Math.sqrt(s / 1024);
+    $('lvl').style.width = Math.min(100, rms * 600) + '%';
+    let sf = 0; for (let i = 0; i < tbuf.length; i++) sf += tbuf[i] * tbuf[i];
+    const rmsFull = Math.sqrt(sf / tbuf.length);
+    const sens = +$('sens').value;
+    const gate = gateOf(sens);
+    if (rms > gate && rms > lastRms * 1.35 && now > clickMuteUntil) onset = true;
+    lastRms = rms;
+    if (Math.max(rms, rmsFull) < gate) { prevCand = new Set(); }
+    else {
+    analyser.getFloatFrequencyData(fbuf);
+    const binHz = sr / analyser.fftSize, nb = fbuf.length;
+    // noise floor: median over 100..5000 Hz
+    const k0 = Math.max(1, Math.floor(100 / binHz)), k1 = Math.min(nb - 1, Math.floor(5000 / binHz));
+    const samp = []; for (let k = k0; k < k1; k += 3) samp.push(Math.max(-140, fbuf[k]));
+    samp.sort((a, b) => a - b);
+    const floor = samp[samp.length >> 1] || -140;
+    const thr = 42 - 0.32 * sens;
+    const lv = {};
+    const [dLo, dHi] = detRange();
+    const minF = Math.max(50, 25 * binHz);           // below this, semitones are closer than the FFT can separate
+    for (let m = dLo - 2; m <= dHi + 2; m++) {
+      const f0 = freqOf(m - 0.35) / binHz, f1 = freqOf(m + 0.35) / binHz;
+      let a = Math.max(0, Math.floor(f0)), b = Math.min(nb - 1, Math.ceil(f1)), mx = -200;
+      if (b < a) b = a;
+      for (let k = a; k <= b; k++) if (fbuf[k] > mx) mx = fbuf[k];
+      lv[m] = mx;
+    }
+    const cand = {};
+    for (let m = dLo; m <= dHi; m++) {
+      const f = freqOf(m);
+      cand[m] = f >= minF && lv[m] > floor + thr && lv[m] > -110 && lv[m] >= lv[m - 1] && lv[m] >= lv[m + 1]
+        && (f >= 300 || lv[m] >= Math.max(lv[m - 2], lv[m + 2]) + 2);   // low notes must be a real peak, not a broad rumble hump
+    }
+    let top = -200;
+    for (let m = dLo; m <= dHi; m++) if (cand[m] && lv[m] > top) top = lv[m];
+    const now2 = new Set();
+    for (let m = dLo; m <= dHi; m++) {
+      if (!cand[m]) continue;
+      if (lv[m] < top - 30) continue;                           // far quieter than the loudest note = noise
+      // probably a harmonic (2nd, 3rd, 4th partial) of a much louder note below
+      if ([12, 19, 24].some(d => cand[m - d] && lv[m] < lv[m - d] - 8)) continue;
+      now2.add(m);
+      if (prevCand.has(m)) act.add(m);                          // must persist 2 frames
+    }
+    prevCand = now2;
+    }
+  } else if (analyser) { lastRms = 0; prevCand = new Set(); }
+  for (const [m, exp] of injected) { if (exp < now) injected.delete(m); else act.add(m); }
+  active = act; activeKeys = new Set([...act].map(K));
+  if (onset) consumed.clear();
+  for (const k of [...consumed]) if (!activeKeys.has(k)) consumed.delete(k);
+  $('heard').textContent = act.size ? [...act].slice(0, 6).map(noteName).join(' ') : '–';
+  recTick(act, now);
+  tryMatch();
+}
+

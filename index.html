@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12141c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Piano Practice</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="drop">Drop MusicXML / MXL / MIDI file</div>
+<main>
+  <div class="row">
+    <h1>🎹 Piano Practice</h1>
+    <span id="title"></span>
+    <div class="spacer"></div>
+    <span id="status">Mic off</span>
+  </div>
+
+  <div class="panel row" id="topPanel">
+    <button id="importBtn" class="primary">📂 Import sheet</button>
+    <input type="file" id="file" accept=".mid,.midi,.mxl,.musicxml,.xml" hidden>
+    <select id="songSel"></select>
+    <button id="delSong" title="Remove from library" hidden>🗑</button>
+    <div class="spacer"></div>
+    <button id="micBtn" class="primary">🎤 Start mic</button>
+    <div class="meter" title="Mic level. Orange tick = threshold: sound must go past it to count as playing"><i id="lvl"></i><b id="gate"></b></div>
+    <span>heard: <span id="heard">–</span></span>
+  </div>
+
+  <div class="panel row" id="transPanel">
+    <button id="playBtn" class="big primary">▶ Play</button>
+    <button id="stopBtn" class="big">⏹</button>
+    <button id="moreBtn" class="moreBtn" title="Speed, bar range, loop, hands, octave">⚙ More</button>
+    <div class="seg" id="modeSeg">
+      <label title="Time stops until you play the lit keys"><input type="radio" name="mode" value="wait" checked>Wait for me</label>
+      <label title="No rhythm at all: next notes are lined up, play at your own pace"><input type="radio" name="mode" value="free">Free</label>
+      <label title="Time never stops; play in rhythm, get timing feedback"><input type="radio" name="mode" value="along">Play along</label>
+      <label title="App plays the piece for you"><input type="radio" name="mode" value="demo">Watch</label>
+    </div>
+    <div class="row" id="moreCtl">
+    <label>Speed <input type="range" id="speed" min="20" max="150" value="100" style="width:110px"><b id="speedV" style="color:var(--text);width:42px">100%</b></label>
+    <span style="width:1px;height:26px;background:var(--line)"></span>
+    <label>Bars <input type="number" id="rA" min="1" value="1"> – <input type="number" id="rB" min="1" value="1"></label>
+    <label><input type="checkbox" id="loop"> Loop</label>
+    <button id="whole" title="Practice whole piece">Whole</button>
+    <label><input type="checkbox" id="metro"> Metronome</label>
+    <span style="width:1px;height:26px;background:var(--line)"></span>
+    <label>Practice <select id="handSel"><option value="both">both hands</option><option value="R">right hand only</option><option value="L">left hand only</option></select></label>
+    <label>Other hand <select id="otherSel"><option value="show">shown dim</option><option value="hide">hidden</option><option value="backing">played for me (headphones!)</option></select></label>
+    <label title="Move the whole piece down/up by octaves">Octave <button id="octDn">−</button><b id="octV" style="color:var(--text);min-width:22px;text-align:center">0</b><button id="octUp">+</button></label>
+    </div>
+    <div class="spacer"></div>
+    <span id="fb"></span>
+  </div>
+
+  <div class="panel" id="ovPanel" style="padding:8px 10px">
+    <canvas id="ov" title="Drag to choose a bar range to practice. Click to start from a bar."></canvas>
+    <div id="info" style="margin-top:4px"></div>
+  </div>
+
+  <div class="panel row" id="handsPanel" style="justify-content:center;padding:6px 14px">
+    <div id="handL"></div>
+    <div id="handsMid" style="flex:1;text-align:center;min-width:200px">
+      <div class="hint" style="margin:0">Next: finger 1 = thumb … 5 = pinky</div>
+      <div id="nextTxt" style="font-size:20px;font-weight:700">–</div>
+    </div>
+    <div id="handR"></div>
+  </div>
+
+  <div class="panel" id="stageWrap">
+    <div id="stageInner">
+      <canvas id="lane"></canvas>
+      <div id="kb"></div>
+    </div>
+  </div>
+
+  <details class="panel" id="optsDet" open>
+    <summary>Settings · tracks · sound · recording</summary>
+    <div id="tracks" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px">
+      <label>Mic sensitivity <input type="range" id="sens" min="1" max="100" value="60"></label>
+      <label>Mic delay <input type="range" id="lat" min="0" max="400" value="120" style="width:90px"><b id="latV" style="color:var(--text)">120ms</b></label>
+      <label><input type="checkbox" id="anyOct"> Accept any octave</label>
+      <label><input type="checkbox" id="labels" checked> Key labels</label>
+      <label>Block labels <select id="lblMode"><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">None</option></select></label>
+      <label>Sound <select id="inst">
+        <option value="piano">Real piano (samples)</option>
+        <option value="epiano">Electric piano</option>
+        <option value="organ">Organ</option>
+        <option value="musicbox">Music box</option>
+        <option value="synth">Soft synth</option>
+      </select></label>
+      <button id="hearNext">🔊 Hear next</button>
+      <span style="width:1px;height:26px;background:var(--line)"></span>
+      <button id="recBtn" title="Records the notes the mic hears (and keys you click) so you can export them">⏺ Record my playing</button>
+      <button id="expBtn" disabled>💾 Export MIDI</button>
+      <span id="recInfo" class="hint"></span>
+    </div>
+  </details>
+
+  <details class="panel">
+    <summary>How to get a MuseScore sheet in here</summary>
+    <p class="hint">musescore.com pages can't be read directly by a web page (login + browser security). Instead, download the file, then import it:</p>
+    <ol class="hint">
+      <li>On the score page click <b>Download</b> → pick <b>MusicXML</b> (best: keeps both hands, rests, ties, repeats, tempo) or <b>MIDI</b>. Needs a free MuseScore account; some scores are download-locked by their uploader/Pro.</li>
+      <li>Or open the score in MuseScore Studio and use File → Export → <code>.mxl</code> / <code>.musicxml</code> / <code>.mid</code>.</li>
+      <li>Click <b>Import sheet</b> or drop the file on this page. Imports are kept in your browser's library.</li>
+    </ol>
+    <p class="hint">Bars are numbered in playback order (repeats unrolled). D.C./D.S./coda jumps are not followed.</p>
+  </details>
+
+  <details class="panel">
+    <summary>Type your own simple melody</summary>
+    <p class="hint">Space-separated notes, e.g. <code>C4 E4 G4 Bb3 F#4</code>. One quarter note each.</p>
+    <textarea id="custom" placeholder="C4 E4 G4 C5 G4 E4 C4"></textarea>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="customName" placeholder="Name" style="flex:1">
+      <button id="addSong">Add &amp; practice</button>
+    </div>
+  </details>
+
+  <p class="hint">Fingers: 1 = thumb … 5 = pinky. Taken from the file when it has fingering marks, otherwise suggested by the app (a guide, not gospel; change a track's hand below if it guessed wrong). Space = play/pause · Mic tips: quiet room, mic near piano, raise sensitivity if keys don't register; use headphones with metronome. No mic? click on-screen keys to play.</p>
+</main>
+
+<script src="js/util.js"></script>
+<script src="js/score.js"></script>
+<script src="js/musicxml.js"></script>
+<script src="js/midi.js"></script>
+<script src="js/state.js"></script>
+<script src="js/fingering.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/transport.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/mic.js"></script>
+<script src="js/recorder.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/library.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

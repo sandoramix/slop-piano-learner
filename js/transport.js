@@ -1,0 +1,109 @@
+'use strict';
+// ====================================================================
+// steps, range, transport
+// ====================================================================
+function buildSteps() {
+  steps = [];
+  const pn = score.notes.filter(n => role(n) === 'play');
+  let cur = null;
+  pn.forEach(n => {
+    if (cur && n.t - cur.t0 <= GROUP) cur.notes.push(n);
+    else { cur = { t: n.t, t0: n.t, notes: [n] }; steps.push(cur); }
+  });
+}
+function setRange(a, b) {
+  const last = score.measures.length - 1;
+  rangeA = Math.max(0, Math.min(last, a)); rangeB = Math.max(rangeA, Math.min(last, b));
+  $('rA').value = rangeA + 1; $('rB').value = rangeB + 1;
+  $('rA').max = $('rB').max = last + 1;
+  resetRange();
+}
+function resetRange() {
+  score.notes.forEach(n => { n.state = 0; });
+  stats = { hit: 0, miss: 0, dsum: 0, dn: 0 };
+  consumed.clear(); waiting = false;
+  startT = score.measures[rangeA].t0; endT = score.measures[rangeB].t1;
+  ptr = lb(steps, startT - 1e-3, byT); endPtr = lb(steps, endT - 1e-3, byT);
+  startPtr = ptr; fpos = ptr; freeDone = false;
+  pos = startT - LEAD;
+  demoPtr = lb(score.notes, pos, byT); beatPtr = lb(score.beats, pos, byT);
+  $('fb').textContent = '';
+}
+function setRunning(r) {
+  running = r;
+  $('playBtn').textContent = mode === 'free' ? '↺ Restart' : r ? '⏸ Pause' : '▶ Play';
+  if (r) ctx();
+}
+function finish() {
+  let msg = 'Range complete 🎉';
+  if (mode === 'along' && stats.hit + stats.miss > 0) {
+    const avg = stats.dn ? Math.round(1000 * stats.dsum / stats.dn) : 0;
+    msg = `Done: ${stats.hit}/${stats.hit + stats.miss} hit · avg off by ${avg}ms`;
+  }
+  if ($('loop').checked) { loops++; resetRange(); $('fb').textContent = `${msg} · loop ${loops}`; }
+  else { setRunning(false); pos = endT; $('fb').textContent = msg; }
+}
+
+function hit(s, ts) {
+  s.notes.forEach(n => { n.state = 1; consumed.add(K(n.midi)); flash(n.midi, 'good', 350); });
+  stats.hit++; ptr++;
+  if (mode === 'along') {
+    const d = (ts - s.t) / speed; stats.dsum += Math.abs(d); stats.dn++;
+    $('fb').textContent = Math.abs(d) < 0.08 ? '✔ on time' : d < 0 ? `early ${Math.round(-d * 1000)}ms` : `late ${Math.round(d * 1000)}ms`;
+  }
+}
+function tryMatch() {
+  if ((!running && mode !== 'free') || mode === 'demo' || !steps.length) return;
+  const lat = +$('lat').value / 1000, win = 0.35 * speed;
+  let guard = 0;
+  while (ptr < endPtr && guard++ < 8) {
+    const s = steps[ptr];
+    const ts = pos - lat * speed;
+    if (mode === 'along') { if (s.t - ts > win) break; }
+    else if (mode !== 'free' && s.t - pos > 0.5 * speed) break;
+    if (!s.notes.every(n => activeKeys.has(K(n.midi)) && !consumed.has(K(n.midi)))) break;
+    hit(s, ts);
+  }
+}
+
+function frame(ts) {
+  const dtReal = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+  if (mode === 'free') {
+    fpos += (ptr - fpos) * Math.min(1, dtReal * 12);
+    if (ptr >= endPtr && endPtr > startPtr && !freeDone) {
+      freeDone = true;
+      if ($('loop').checked) { loops++; const l = loops; resetRange(); $('fb').textContent = 'Range complete · loop ' + l; }
+      else $('fb').textContent = 'Range complete 🎉';
+    }
+  } else if (running) {
+    const lat = +$('lat').value / 1000;
+    let np = pos + dtReal * speed;
+    waiting = false;
+    if (mode === 'wait' && ptr < endPtr) {
+      const s = steps[ptr];
+      if (np > s.t) { np = Math.max(pos, s.t); waiting = true; }
+    }
+    if (mode === 'along') {
+      while (ptr < endPtr && steps[ptr].t + 0.35 * speed < np - lat * speed) {
+        steps[ptr].notes.forEach(n => { n.state = 2; }); stats.miss++; ptr++;
+      }
+    }
+    while (beatPtr < score.beats.length && score.beats[beatPtr].t <= np) {
+      if ($('metro').checked && mode !== 'demo') click(score.beats[beatPtr].strong);
+      beatPtr++;
+    }
+    while (demoPtr < score.notes.length && score.notes[demoPtr].t <= np) {
+      const n = score.notes[demoPtr++], rl = role(n);
+      const inR = n.t >= startT - 1e-3 && n.t < endT;
+      if (mode === 'demo') {
+        n.state = 1;
+        if (rl !== 'hide' && inR) tone(n.midi, Math.min(2.5, Math.max(0.25, n.d / speed)));
+      } else if (rl === 'backing' && inR) tone(n.midi, Math.min(2.5, Math.max(0.25, n.d / speed)));
+    }
+    pos = np;
+    if (pos >= endT && ptr >= endPtr) finish();
+  }
+  updateKeys(); followScroll(); drawLane(); drawOverview(); updateInfo();
+  requestAnimationFrame(frame);
+}
+
