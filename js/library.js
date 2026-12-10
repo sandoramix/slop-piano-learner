@@ -93,7 +93,7 @@ async function selectSong(v) {
     if (v.startsWith('m:')) {
       const entry = MIDI_LIST.find(s => s.title === v.slice(2));
       if (!entry) throw new Error('song not found');
-      const r = await fetch('songs/' + entry.file);
+      const r = await fetch('songs/' + entry.file, { cache: 'no-cache' });
       if (!r.ok) throw new Error('could not load ' + entry.file + ' (HTTP ' + r.status + ')');
       let sc = parseMIDI(new Uint8Array(await r.arrayBuffer()));
       if (entry.bars) sc = sliceBars(sc, ...entry.bars);

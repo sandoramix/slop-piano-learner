@@ -74,8 +74,9 @@ Drop a `.mid` file into `songs/` and add an entry to `songs/index.json`:
 To list one part of a file (a movement, a section) as its own song, add `"bars": [from, to]`
 (1-based, inclusive). Several entries can share one file; give each a different `title`.
 
-If you add files or scripts, also add them to the `CORE` list in `sw.js` (or bump `CACHE`) so
-installed copies refresh.
+After changing any script or the stylesheet, raise the version number in two places: `V` in `sw.js`
+and the `?v=` on the URLs in `index.html`. Otherwise a browser can mix a new page with old cached
+files and show a broken layout. If you add a script, also add it to the `CORE` list in `sw.js`.
 
 ## Keeping it out of search engines
 
