@@ -38,6 +38,8 @@ $('partSel').onchange = e => {
 };
 $('staffOrder').checked = staffOrder = prefs.staff !== false;
 $('staffOrder').onchange = e => { prefs.staff = staffOrder = e.target.checked; savePrefs(); reguessHands(); };
+$('clefSel').value = bottomClef = prefs.clef || 'auto';
+$('clefSel').onchange = e => { prefs.clef = bottomClef = e.target.value; savePrefs(); if (score) score._sheet = null; };
 $('labels').onchange = e => $('kb').classList.toggle('noLabels', !e.target.checked);
 $('hearNext').onclick = () => {
   if (ptr >= endPtr || !steps[ptr]) return;

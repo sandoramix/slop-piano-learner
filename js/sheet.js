@@ -41,6 +41,7 @@ function spell(midi, sig, k) {
   return { li: c.li, alter: c.alter, oct, step: oct * 7 + c.li };
 }
 
+let bottomClef = 'auto';   // user setting: 'auto', 'R' (always treble) or 'L' (always bass)
 function buildSheet(sc) {
   const key = estimateKey(sc), sig = sigAlters(key);
   const ms = sc.measures, M = ms.length, per = Array.from({ length: M }, () => []);
@@ -48,7 +49,8 @@ function buildSheet(sc) {
   for (const n of sc.notes) { while (mi < M - 1 && n.t >= ms[mi].t1 - 1e-6) mi++; per[mi].push(n); }
   // the lower staff gets a treble clef when the left hand stays up there, as printed music would
   const low = sc.notes.filter(n => n.hand === 'L').map(n => n.m0).sort((a, b) => a - b);
-  const clef = { R: 'R', L: low.length && low[0] >= 53 && low[low.length >> 1] >= 60 ? 'R' : 'L' };   // 'R' treble, 'L' bass
+  const high = low.length && low[0] >= 53 && low[low.length >> 1] >= 60;
+  const clef = { R: 'R', L: bottomClef !== 'auto' ? bottomClef : high ? 'R' : 'L' };   // 'R' treble, 'L' bass
   const bt = sc.beats, meas = [], led = { upT: 0, dnT: 0, upB: 0, dnB: 0 };
   for (let m = 0; m < M; m++) {
     const t0 = ms[m].t0, t1 = ms[m].t1, ns = per[m];
@@ -88,7 +90,7 @@ function buildSheet(sc) {
     const w = last ? last.x + 1.0 + 0.9 * Math.sqrt(Math.min(4, Math.max(0, (t1 - last.t) / q))) : 4;
     meas.push({ w, groups });
   }
-  ['upT', 'dnT', 'upB', 'dnB'].forEach(k => { led[k] = Math.min(4, led[k]); });
+  ['upT', 'dnT', 'upB', 'dnB'].forEach(k => { led[k] = Math.min(k === 'dnB' && clef.L === 'R' ? 10 : 4, led[k]); });
   return { key, sig, meas, led, M, clef };
 }
 

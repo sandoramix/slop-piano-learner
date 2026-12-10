@@ -58,21 +58,28 @@
       <label><input type="radio" name="view" value="both">Both</label>
     </div>
     <button id="fsBtn" title="Fullscreen (locks to landscape)"><span class="fsIcon">⛶</span><span class="fsTxt"> Fullscreen</span></button>
-    <div class="row" id="moreCtl">
-    <label>Speed <input type="range" id="speed" min="20" max="150" value="100" style="width:110px"><b id="speedV" style="color:var(--text);width:42px">100%</b></label>
-    <span style="width:1px;height:26px;background:var(--line)"></span>
-    <label title="Practice one piece of the song at a time (tick Loop to repeat it)">Part <select id="partSel"></select></label>
-    <label>Bars <input type="number" id="rA" min="1" value="1"> – <input type="number" id="rB" min="1" value="1"></label>
-    <label><input type="checkbox" id="loop"> Loop</label>
-    <button id="whole" title="Practice whole piece">Whole</button>
-    <label><input type="checkbox" id="metro"> Metronome</label>
-    <span style="width:1px;height:26px;background:var(--line)"></span>
-    <label>Practice <select id="handSel"><option value="both">both hands</option><option value="R">right hand only</option><option value="L">left hand only</option></select></label>
-    <label>Other hand <select id="otherSel"><option value="show">shown dim</option><option value="hide">hidden</option><option value="backing">played for me (headphones!)</option></select></label>
-    <label title="Move the whole piece down/up by octaves">Octave <button id="octDn">−</button><b id="octV" style="color:var(--text);min-width:22px;text-align:center">0</b><button id="octUp">+</button></label>
-    </div>
     <div class="spacer"></div>
     <span id="fb"></span>
+    <div id="moreCtl">
+      <fieldset class="grp">
+        <legend>Section</legend>
+        <label title="Practice one piece of the song at a time (tick Loop to repeat it)">Part <select id="partSel"></select></label>
+        <label>Bars <input type="number" id="rA" min="1" value="1"> – <input type="number" id="rB" min="1" value="1"></label>
+        <label><input type="checkbox" id="loop"> Loop</label>
+        <button id="whole" title="Practice whole piece">Whole</button>
+      </fieldset>
+      <fieldset class="grp">
+        <legend>Hands</legend>
+        <label>Practice <select id="handSel"><option value="both">both hands</option><option value="R">right hand only</option><option value="L">left hand only</option></select></label>
+        <label>Other hand <select id="otherSel"><option value="show">shown dim</option><option value="hide">hidden</option><option value="backing">played for me (headphones!)</option></select></label>
+      </fieldset>
+      <fieldset class="grp">
+        <legend>Tempo &amp; pitch</legend>
+        <label>Speed <input type="range" id="speed" min="20" max="150" value="100" style="width:110px"><b id="speedV" style="color:var(--text);width:42px">100%</b></label>
+        <label><input type="checkbox" id="metro"> Metronome</label>
+        <label title="Move the whole piece down/up by octaves">Octave <button id="octDn">−</button><b id="octV" style="color:var(--text);min-width:22px;text-align:center">0</b><button id="octUp">+</button></label>
+      </fieldset>
+    </div>
   </div>
 
   <div class="panel" id="ovPanel" style="padding:8px 10px">
@@ -98,29 +105,44 @@
   </div>
 
   <details class="panel" id="optsDet" open>
-    <summary>Settings · tracks · sound · recording</summary>
-    <div id="tracks" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:10px">
-      <label>Mic sensitivity <input type="range" id="sens" min="1" max="100" value="60"></label>
-      <label>Mic delay <input type="range" id="lat" min="0" max="400" value="120" style="width:90px"><b id="latV" style="color:var(--text)">120ms</b></label>
-      <label title="For files with two piano tracks: on = first (top) track is the right hand, second is the left. Off = guess from how high the notes are."><input type="checkbox" id="staffOrder" checked> Top track = right hand</label>
-      <label><input type="checkbox" id="anyOct"> Accept any octave</label>
-      <label><input type="checkbox" id="labels" checked> Key labels</label>
-      <label title="Fit: the whole keyboard is always on screen and never moves. Zoomed: bigger keys, you scroll yourself.">Keyboard <select id="kbMode"><option value="fit">Fit screen (never moves)</option><option value="zoom">Zoomed, I scroll</option><option value="follow">Zoomed, follows notes</option></select></label>
-      <label title="No pulsing keys, no gliding"><input type="checkbox" id="calm"> Calm mode</label>
-      <label>Block labels <select id="lblMode"><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">None</option></select></label>
-      <label>Sound <select id="inst">
+    <summary>Settings</summary>
+    <div id="opts">
+      <fieldset class="card">
+        <legend>Display</legend>
+        <label title="Fit: the whole keyboard is always on screen and never moves. Zoomed: bigger keys, you scroll yourself.">Keyboard <select id="kbMode"><option value="fit">Fit screen (never moves)</option><option value="zoom">Zoomed, I scroll</option><option value="follow">Zoomed, follows notes</option></select></label>
+        <label>Block labels <select id="lblMode"><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">None</option></select></label>
+        <label title="Sheet view: which clef the bottom (left hand) staff uses. Auto picks treble only when the left hand stays high.">Bottom staff <select id="clefSel"><option value="auto">Auto</option><option value="R">Treble, like top</option><option value="L">Bass</option></select></label>
+        <label><input type="checkbox" id="labels" checked> Key labels</label>
+        <label title="No pulsing keys, no gliding"><input type="checkbox" id="calm"> Calm mode</label>
+      </fieldset>
+      <fieldset class="card">
+        <legend>Hands &amp; tracks</legend>
+        <label title="For files with two piano tracks: on = first (top) track is the right hand, second is the left. Off = guess from how high the notes are."><input type="checkbox" id="staffOrder" checked> Top track = right hand</label>
+        <div id="tracks"></div>
+      </fieldset>
+      <fieldset class="card">
+        <legend>Sound</legend>
+        <label>Sound <select id="inst">
         <option value="piano">Real piano (samples)</option>
         <option value="epiano">Electric piano</option>
         <option value="organ">Organ</option>
         <option value="musicbox">Music box</option>
         <option value="synth">Soft synth</option>
-      </select></label>
-      <button id="hearNext">🔊 Hear next</button>
-      <span style="width:1px;height:26px;background:var(--line)"></span>
-      <button id="recBtn" title="Records the notes the mic hears (and keys you click) so you can export them">⏺ Record my playing</button>
-      <button id="expBtn" disabled>💾 Export MIDI</button>
-      <span id="recInfo" class="hint"></span>
+        </select></label>
+        <button id="hearNext">🔊 Hear next</button>
+      </fieldset>
+      <fieldset class="card">
+        <legend>Microphone</legend>
+        <label>Mic sensitivity <input type="range" id="sens" min="1" max="100" value="60"></label>
+        <label>Mic delay <input type="range" id="lat" min="0" max="400" value="120" style="width:90px"><b id="latV" style="color:var(--text)">120ms</b></label>
+        <label><input type="checkbox" id="anyOct"> Accept any octave</label>
+      </fieldset>
+      <fieldset class="card">
+        <legend>Recording</legend>
+        <button id="recBtn" title="Records the notes the mic hears (and keys you click) so you can export them">⏺ Record my playing</button>
+        <button id="expBtn" disabled>💾 Export MIDI</button>
+        <span id="recInfo" class="hint"></span>
+      </fieldset>
     </div>
   </details>
 

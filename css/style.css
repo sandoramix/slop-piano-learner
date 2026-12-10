@@ -71,8 +71,8 @@
   .key.heard::after { content:''; position:absolute; bottom:22px; left:50%; width:8px; height:8px; margin-left:-4px; border-radius:50%; background:var(--accent); }
   @keyframes pulse { 50% { filter:brightness(1.3); } }
 
-  #tracks { display:flex; flex-wrap:wrap; gap:8px 18px; }
-  .trk { display:flex; align-items:center; gap:8px; }
+  #tracks { display:flex; flex-direction:column; gap:8px; }
+  .trk { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .sw { width:14px; height:14px; border-radius:4px; }
   .hint { color:var(--dim); font-size:13px; margin:4px 0; }
   details summary { cursor:pointer; color:var(--dim); }
@@ -80,7 +80,20 @@
           display:none; align-items:center; justify-content:center; font-size:28px; z-index:99; pointer-events:none; }
   code { background:#0d0f15; padding:1px 5px; border-radius:4px; }
 
-  #moreCtl { display:contents; }           /* desktop: secondary controls flow inline with the rest */
+  /* practice controls, grouped: section / hands / tempo */
+  #moreCtl { display:flex; flex-wrap:wrap; gap:10px; width:100%; }
+  fieldset { border:1px solid var(--line); border-radius:10px; margin:0; min-width:0; }
+  legend { color:var(--dim); font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:0 4px; }
+  .grp { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:4px 10px 8px; flex:1 1 auto; }
+  /* play area first, extras below */
+  #topPanel { order:1; } #transPanel { order:2; } #stageWrap { order:3; } #handsPanel { order:4; }
+  #ovPanel { order:5; } #optsDet { order:6; }
+  main > details.panel:not(#optsDet), main > p.hint { order:9; }
+  /* settings cards */
+  #opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:10px; margin-top:10px; }
+  .card { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:8px 12px 12px; }
+  .card label { white-space:normal; }
+  .card select { max-width:100%; }
   .moreBtn { display:none; }
 
   /* ---------- phones / small tablets ---------- */
@@ -128,8 +141,6 @@
     #handL svg, #handR svg { width:84px; height:54px; }
     #nextTxt { font-size:15px !important; }
     #info { font-size:12px; }
-    #tracks { flex-direction:column; gap:8px; }
-    .trk { flex-wrap:wrap; }
     input[type=range] { min-width:90px; }
     details summary { padding:6px 0; }
     .meter { width:70px; }
@@ -146,7 +157,8 @@
     #topPanel button.primary { flex:1 1 auto; white-space:nowrap; padding:7px 8px; }
     #topPanel .meter { flex:1 1 40px; }
     .moreBtn { display:inline-flex; align-items:center; justify-content:center; }
-    #moreCtl { display:none; width:100%; flex-wrap:wrap; gap:8px; }
+    #moreCtl { display:none; gap:8px; }
+    .grp { flex-basis:100%; }
     #moreCtl.open { display:flex; }
     #handsPanel { flex-wrap:nowrap; padding:4px 8px !important; }
     #handsMid { min-width:0 !important; }
@@ -174,7 +186,8 @@
     #viewSeg { width:auto; flex:0 0 auto; }
     .fsTxt { display:none; }
     .moreBtn { display:inline-flex; align-items:center; justify-content:center; }
-    #moreCtl { display:none; width:100%; flex-wrap:wrap; gap:6px; }
+    #moreCtl { display:none; gap:6px; }
+    .grp { flex-basis:auto; }
     #moreCtl.open { display:flex; }
     #songPanel { position:fixed; left:8px; right:8px; top:46px; width:auto; max-height:calc(100dvh - 56px); }
     #songList { max-height:calc(100dvh - 120px); }
