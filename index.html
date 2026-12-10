@@ -61,6 +61,7 @@
     <div class="row" id="moreCtl">
     <label>Speed <input type="range" id="speed" min="20" max="150" value="100" style="width:110px"><b id="speedV" style="color:var(--text);width:42px">100%</b></label>
     <span style="width:1px;height:26px;background:var(--line)"></span>
+    <label title="Practice one piece of the song at a time (tick Loop to repeat it)">Part <select id="partSel"></select></label>
     <label>Bars <input type="number" id="rA" min="1" value="1"> – <input type="number" id="rB" min="1" value="1"></label>
     <label><input type="checkbox" id="loop"> Loop</label>
     <button id="whole" title="Practice whole piece">Whole</button>
@@ -102,6 +103,7 @@
     <div class="row" style="margin-top:10px">
       <label>Mic sensitivity <input type="range" id="sens" min="1" max="100" value="60"></label>
       <label>Mic delay <input type="range" id="lat" min="0" max="400" value="120" style="width:90px"><b id="latV" style="color:var(--text)">120ms</b></label>
+      <label title="For files with two piano tracks: on = first (top) track is the right hand, second is the left. Off = guess from how high the notes are."><input type="checkbox" id="staffOrder" checked> Top track = right hand</label>
       <label><input type="checkbox" id="anyOct"> Accept any octave</label>
       <label><input type="checkbox" id="labels" checked> Key labels</label>
       <label title="Fit: the whole keyboard is always on screen and never moves. Zoomed: bigger keys, you scroll yourself.">Keyboard <select id="kbMode"><option value="fit">Fit screen (never moves)</option><option value="zoom">Zoomed, I scroll</option><option value="follow">Zoomed, follows notes</option></select></label>

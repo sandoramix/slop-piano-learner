@@ -1,1 +1,8 @@
-[]
+[
+  { "title": "Сонатина (М. Клементі)", "file": "clementi-sonatina.mid", "credit": "М. Клементі / M. Clementi", "len": "1:25", "notes": 768 },
+  { "title": "Сонатина Op. 36 No. 1 (М. Клементі)", "file": "clementi-sonatina-op36-no1.mid", "credit": "М. Клементі / M. Clementi, Sonatina in C major", "len": "3:58", "notes": 1481 },
+  { "title": "Сонатина Op. 36 No. 1, I. Allegro (М. Клементі)", "file": "clementi-sonatina-op36-no1.mid", "credit": "М. Клементі / M. Clementi, Sonatina in C major", "bars": [1,76], "len": "1:49", "notes": 666 },
+  { "title": "Сонатина Op. 36 No. 1, II. Andante (М. Клементі)", "file": "clementi-sonatina-op36-no1.mid", "credit": "М. Клементі / M. Clementi, Sonatina in C major", "bars": [77,102], "len": "1:14", "notes": 342 },
+  { "title": "Сонатина Op. 36 No. 1, III. Vivace (М. Клементі)", "file": "clementi-sonatina-op36-no1.mid", "credit": "М. Клементі / M. Clementi, Sonatina in C major", "bars": [103,172], "len": "0:55", "notes": 473 },
+  { "title": "Собачий вальс", "file": "sobachiy-vals.mid", "credit": "Народна / Flohwalzer, composer unknown", "len": "1:21", "notes": 494 }
+]

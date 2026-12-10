@@ -69,8 +69,10 @@ Drop a `.mid` file into `songs/` and add an entry to `songs/index.json`:
 { "title": "My Song", "file": "my-song.mid", "credit": "Arranged by Someone", "len": "2:30", "notes": 900 }
 ```
 
-credit, len and 
-otes are optional and only shown in the picker.
+`credit`, `len` and `notes` are optional and only shown in the picker.
+
+To list one part of a file (a movement, a section) as its own song, add `"bars": [from, to]`
+(1-based, inclusive). Several entries can share one file; give each a different `title`.
 
 If you add files or scripts, also add them to the `CORE` list in `sw.js` (or bump `CACHE`) so
 installed copies refresh.

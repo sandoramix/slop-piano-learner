@@ -20,11 +20,22 @@ function finalize(sc) {
   resolveHands(sc);
   return sc;
 }
+// cut out bars from..to (1-based, inclusive) as a score of its own, e.g. one movement of a sonatina
+function sliceBars(sc, from, to) {
+  const t0 = sc.measures[from - 1].t0, t1 = sc.measures[to - 1].t1;
+  const inside = t => t >= t0 - 1e-6 && t < t1 - 1e-6;
+  return finalize({ title: sc.title, tracks: sc.tracks.map(t => ({ name: t.name, hand: t.hand, auto: t.auto })),
+    notes: sc.notes.filter(n => inside(n.t)).map(n => ({ midi: n.m0, t: n.t - t0, d: n.d, tr: n.tr })),
+    measures: sc.measures.slice(from - 1, to).map(m => ({ t0: m.t0 - t0, t1: m.t1 - t0 })),
+    beats: sc.beats.filter(b => inside(b.t)).map(b => ({ t: b.t - t0, strong: b.strong })) });
+}
 // guess which hand each track is for (user can override in the track list)
+let staffOrder = true;   // user setting: the order of two same-instrument tracks decides the hands
 function resolveHands(sc) {
   const guessed = [];   // tracks whose hand came from pitch only (not a name or the file)
   sc.tracks.forEach((t, i) => {
     if (t.hand === 'R' || t.hand === 'L' || t.hand === 'split') return;
+    t.auto = true;   // not from the file or the user, so it may be guessed again
     t.name = (t.name || '').replace(/\0/g, '').trim();
     const ps = sc.notes.filter(n => n.tr === i).map(n => n.midi).sort((a, b) => a - b);
     const q = f => ps[Math.min(ps.length - 1, Math.floor(ps.length * f))];
@@ -37,6 +48,14 @@ function resolveHands(sc) {
       else t.hand = q(0.5) < 60 ? 'L' : 'R';
     }
   });
+  // Two tracks of the same instrument (or two unnamed ones) are the two staves of a piano part: top one is
+  // the right hand, bottom one the left, however high or low they sit. Not applied when the second track is
+  // over an octave above the first, which means the file lists them the other way round.
+  const [a, b] = sc.tracks;
+  if (staffOrder && sc.tracks.length === 2 && guessed.length === 2 && b.med <= a.med + 12 &&
+      (a.name === b.name || sc.tracks.every(t => /^Track \d+$/.test(t.name)))) {
+    a.hand = 'R'; b.hand = 'L';
+  }
   // Several tracks but nobody on the left: the lowest track is the left hand (a "split" track next to a
   // right-hand track would otherwise dump its high notes on top of that right hand).
   if (sc.tracks.length > 1 && guessed.length && !sc.tracks.some(t => t.hand === 'L')) {

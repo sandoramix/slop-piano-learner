@@ -16,7 +16,33 @@ function setRange(a, b) {
   rangeA = Math.max(0, Math.min(last, a)); rangeB = Math.max(rangeA, Math.min(last, b));
   $('rA').value = rangeA + 1; $('rB').value = rangeB + 1;
   $('rA').max = $('rB').max = last + 1;
+  syncPart();
   resetRange();
+}
+// parts: 8-bar blocks as [first, last] bar indexes. A short pickup bar joins the first block, and a
+// leftover of under 4 bars joins the last one.
+function partsOf(measures) {
+  const len = m => m.t1 - m.t0, n = measures.length, parts = [];
+  let a = 0, b = n > 1 && len(measures[0]) < 0.75 * len(measures[1]) ? 8 : 7;
+  while (b < n - 4) { parts.push([a, b]); a = b + 1; b += 8; }
+  parts.push([a, n - 1]);
+  return parts;
+}
+function fillParts() {
+  const parts = partsOf(score.measures), s = $('partSel');
+  s.innerHTML = '';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); };
+  add('all', 'whole song');
+  if (parts.length > 1) parts.forEach(([a, b], i) => add(a + ':' + b, `${i + 1} of ${parts.length} (bars ${a + 1}–${b + 1})`));
+  add('custom', 'custom bars');
+  s.lastChild.hidden = true;
+  s.disabled = parts.length < 2;
+}
+// keep the part selector in step with the range, however it was chosen (typed, dragged, clicked)
+function syncPart() {
+  const s = $('partSel'), v = rangeA + ':' + rangeB;
+  if (rangeA === 0 && rangeB === score.measures.length - 1) s.value = 'all';
+  else s.value = [...s.options].some(o => o.value === v) ? v : 'custom';
 }
 function resetRange() {
   score.notes.forEach(n => { n.state = 0; });

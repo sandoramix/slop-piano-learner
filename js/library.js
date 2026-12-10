@@ -9,7 +9,7 @@ const BUILTIN = {
   'Mary Had a Little Lamb': 'E4 D4 C4 D4 E4 E4 E4 D4 D4 D4 E4 G4 G4 E4 D4 C4 D4 E4 E4 E4 E4 D4 D4 E4 D4 C4',
   'Happy Birthday': 'C4 C4 D4 C4 F4 E4 C4 C4 D4 C4 G4 F4 C4 C4 C5 A4 F4 E4 D4 Bb4 Bb4 A4 F4 G4 F4',
 };
-// Bundled MIDI files live in songs/ and are listed in songs/index.json: [{ "title", "file", "credit"? }]
+// Bundled MIDI files live in songs/ and are listed in songs/index.json: [{ "title", "file", "credit"?, "bars"?: [from, to] }]
 let MIDI_LIST = [];
 async function loadSongIndex() {
   try {
@@ -27,7 +27,7 @@ function libSave(o) { try { localStorage.setItem(LIB_KEY, JSON.stringify(o)); re
 function pack(sc) {
   const r = x => +x.toFixed(3);
   return { title: sc.title, tracks: sc.tracks.map(t => t.name),
-    hands: sc.tracks.map(t => t.hand),
+    hands: sc.tracks.map(t => (t.auto ? null : t.hand)),   // guesses are made again on load
     notes: sc.notes.map(n => [n.m0, r(n.t), r(n.d), n.tr, n.fing || 0]),
     measures: sc.measures.map(m => [r(m.t0), r(m.t1)]), beats: sc.beats.map(b => [r(b.t), b.strong ? 1 : 0]) };
 }
@@ -52,7 +52,7 @@ function loadScore(sc) {
   score = sc; $('title').textContent = sc.title;
   buildKeyboard(); sizeAnalyser(); fingerAll(sc); buildSteps(); handSig = ''; preloadSamples();
   renderTracks(); resizeCanvases();
-  setRange(0, sc.measures.length - 1);
+  fillParts(); setRange(0, sc.measures.length - 1);
   $('kb').classList.toggle('noLabels', !$('labels').checked);
 }
 function renderTracks() {
@@ -65,9 +65,14 @@ function renderTracks() {
     const sel = d.querySelector('.ms'); sel.value = t.mode;
     sel.onchange = () => { t.mode = sel.value; buildSteps(); resetRange(); drawOverviewBase(); };
     const hsel = d.querySelector('.hs'); hsel.value = t.hand;
-    hsel.onchange = () => { t.hand = hsel.value; fingerAll(score); buildSteps(); resetRange(); handSig = ''; };
+    hsel.onchange = () => { t.hand = hsel.value; t.auto = false; fingerAll(score); buildSteps(); resetRange(); handSig = ''; };
     box.appendChild(d);
   });
+}
+// the staff-order setting changed: redo every guessed hand, keeping those from the file or picked by the user
+function reguessHands() {
+  score.tracks.forEach(t => { if (t.auto) delete t.hand; });
+  resolveHands(score); fingerAll(score); buildSteps(); resetRange(); handSig = ''; renderTracks();
 }
 async function importFile(file) {
   try {
@@ -90,7 +95,8 @@ async function selectSong(v) {
       if (!entry) throw new Error('song not found');
       const r = await fetch('songs/' + entry.file);
       if (!r.ok) throw new Error('could not load ' + entry.file + ' (HTTP ' + r.status + ')');
-      const sc = parseMIDI(new Uint8Array(await r.arrayBuffer()));
+      let sc = parseMIDI(new Uint8Array(await r.arrayBuffer()));
+      if (entry.bars) sc = sliceBars(sc, ...entry.bars);
       sc.title = entry.title; loadScore(sc);
     } else if (v.startsWith('b:')) loadScore(simpleScore(v.slice(2), BUILTIN[v.slice(2)]));
     else { const lib = libLoad(); loadScore(unpack(lib[v.slice(2)])); }

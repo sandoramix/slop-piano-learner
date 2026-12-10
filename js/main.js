@@ -32,6 +32,12 @@ $('lat').oninput =e => { $('latV').textContent = e.target.value + 'ms'; };
 const applyRange = () => setRange((+$('rA').value || 1) - 1, (+$('rB').value || 1) - 1);
 $('rA').onchange = applyRange; $('rB').onchange = applyRange;
 $('whole').onclick = () => setRange(0, score.measures.length - 1);
+$('partSel').onchange = e => {
+  if (e.target.value === 'all') return setRange(0, score.measures.length - 1);
+  setRange(...e.target.value.split(':').map(Number));
+};
+$('staffOrder').checked = staffOrder = prefs.staff !== false;
+$('staffOrder').onchange = e => { prefs.staff = staffOrder = e.target.checked; savePrefs(); reguessHands(); };
 $('labels').onchange = e => $('kb').classList.toggle('noLabels', !e.target.checked);
 $('hearNext').onclick = () => {
   if (ptr >= endPtr || !steps[ptr]) return;
