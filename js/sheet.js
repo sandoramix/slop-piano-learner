@@ -46,6 +46,9 @@ function buildSheet(sc) {
   const ms = sc.measures, M = ms.length, per = Array.from({ length: M }, () => []);
   let mi = 0;
   for (const n of sc.notes) { while (mi < M - 1 && n.t >= ms[mi].t1 - 1e-6) mi++; per[mi].push(n); }
+  // the lower staff gets a treble clef when the left hand stays up there, as printed music would
+  const low = sc.notes.filter(n => n.hand === 'L').map(n => n.m0).sort((a, b) => a - b);
+  const clef = { R: 'R', L: low.length && low[0] >= 53 && low[low.length >> 1] >= 60 ? 'R' : 'L' };   // 'R' treble, 'L' bass
   const bt = sc.beats, meas = [], led = { upT: 0, dnT: 0, upB: 0, dnB: 0 };
   for (let m = 0; m < M; m++) {
     const t0 = ms[m].t0, t1 = ms[m].t1, ns = per[m];
@@ -61,7 +64,7 @@ function buildSheet(sc) {
       acc[ak] = sp.alter;
       const r = n.d / q;
       n._dur = r >= 3.5 ? 4 : r >= 2.5 ? 3 : r >= 1.75 ? 2 : r >= 1.25 ? 1.5 : r >= 0.75 ? 1 : r >= 0.375 ? 0.5 : 0.25;
-      const S = STAFF[st];
+      const S = STAFF[clef[st]];
       if (st === 'R') { led.upT = Math.max(led.upT, Math.floor((sp.step - S.top) / 2)); led.dnT = Math.max(led.dnT, Math.floor((S.bottom - sp.step) / 2)); }
       else { led.upB = Math.max(led.upB, Math.floor((sp.step - S.top) / 2)); led.dnB = Math.max(led.dnB, Math.floor((S.bottom - sp.step) / 2)); }
     });
@@ -74,7 +77,7 @@ function buildSheet(sc) {
       ['R', 'L'].forEach(st => {
         const sn = gr.notes.filter(n => n._st === st).sort((a, b) => a._sp.step - b._sp.step);
         if (!sn.length) return;
-        const avg = sn.reduce((a, n) => a + n._sp.step, 0) / sn.length, up = avg < STAFF[st].mid;
+        const avg = sn.reduce((a, n) => a + n._sp.step, 0) / sn.length, up = avg < STAFF[clef[st]].mid;
         const flip = new Array(sn.length).fill(false);
         if (up) for (let j = 1; j < sn.length; j++) flip[j] = sn[j]._sp.step - sn[j - 1]._sp.step === 1 && !flip[j - 1];
         else for (let j = sn.length - 2; j >= 0; j--) flip[j] = sn[j + 1]._sp.step - sn[j]._sp.step === 1 && !flip[j + 1];
@@ -86,7 +89,7 @@ function buildSheet(sc) {
     meas.push({ w, groups });
   }
   ['upT', 'dnT', 'upB', 'dnB'].forEach(k => { led[k] = Math.min(4, led[k]); });
-  return { key, sig, meas, led, M };
+  return { key, sig, meas, led, M, clef };
 }
 
 // ---------- glyphs (drawn as paths so no music font is needed) ----------
@@ -166,12 +169,12 @@ function drawSheet() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#0e1119'; g.fillRect(0, 0, W, H);
   const SD = score._sheet || (score._sheet = buildSheet(score));
-  const L = SD.led, padTop = 1.7, gapU = Math.max(2.6, 1.2 + L.dnT + L.upB);
+  const L = SD.led, padTop = 1.7, gapU = Math.max(SD.clef.L === 'R' ? 4.2 : 2.6, 1.2 + L.dnT + L.upB);   // two G clefs need more room
   const total = padTop + L.upT + 4 + gapU + 4 + L.dnB + 0.9;
   const s = Math.max(5.5, Math.min(H / total, 12.5));
   const yTT = (H - total * s) / 2 + (padTop + L.upT) * s, yTB = yTT + 4 * s;       // treble top / bottom line
   const yBT = yTB + gapU * s, yBB = yBT + 4 * s;                                      // bass top / bottom line
-  const stepY = (st, step) => st === 'R' ? yTB - (step - 30) * s / 2 : yBB - (step - 18) * s / 2;
+  const stepY = (st, step) => (st === 'R' ? yTB : yBB) - (step - STAFF[SD.clef[st]].bottom) * s / 2;
   const k = SD.key, nAcc = Math.abs(k), x0 = 6;
   const clefW = 4.2 * s, ksW = nAcc ? nAcc * 1.05 * s + 0.5 * s : 0, startX = x0 + clefW + ksW + 0.6 * s, avail = W - startX - 8;
   const pages = sheetPages(SD, avail, s), mi = sheetCursorMeasure();
@@ -186,9 +189,11 @@ function drawSheet() {
   }
   g.beginPath(); g.moveTo(x0 + .5, yTT); g.lineTo(x0 + .5, yBB); g.stroke();
   g.strokeStyle = INK; g.fillStyle = INK;
-  drawGClef(g, x0 + 1.2 * s, stepY('R', 32), s); drawFClef(g, x0 + 1.4 * s, stepY('L', 24), s);
+  drawGClef(g, x0 + 1.2 * s, stepY('R', 32), s);
+  if (SD.clef.L === 'R') drawGClef(g, x0 + 1.2 * s, stepY('L', 32), s);
+  else drawFClef(g, x0 + 1.4 * s, stepY('L', 24), s);
   if (nAcc) ['R', 'L'].forEach(st => {
-    for (let i = 0; i < nAcc; i++) drawAcc(g, k > 0 ? '#' : 'b', x0 + clefW + (i + 0.5) * 1.05 * s, stepY(st, KS_STEPS[st][k > 0 ? '#' : 'b'][i]), s * 0.8);
+    for (let i = 0; i < nAcc; i++) drawAcc(g, k > 0 ? '#' : 'b', x0 + clefW + (i + 0.5) * 1.05 * s, stepY(st, KS_STEPS[SD.clef[st]][k > 0 ? '#' : 'b'][i]), s * 0.8);
   });
   // what is "now"
   const cur = new Set();
@@ -211,7 +216,7 @@ function drawSheet() {
         const d = gr[st]; if (!d) return;
         const sn = d.sn;
         // ledger lines
-        const S = STAFF[st], hi = sn[sn.length - 1]._sp.step, lo = sn[0]._sp.step;
+        const S = STAFF[SD.clef[st]], hi = sn[sn.length - 1]._sp.step, lo = sn[0]._sp.step;
         g.strokeStyle = STAFF_LINE; g.lineWidth = 1; g.globalAlpha = dimM ? 0.35 : 1; g.beginPath();
         for (let l = S.top + 2; l <= hi; l += 2) { const y = Math.round(stepY(st, l)) + .5; g.moveTo(cx - 1.1 * s, y); g.lineTo(cx + 1.1 * s, y); }
         for (let l = S.bottom - 2; l >= lo; l -= 2) { const y = Math.round(stepY(st, l)) + .5; g.moveTo(cx - 1.1 * s, y); g.lineTo(cx + 1.1 * s, y); }
