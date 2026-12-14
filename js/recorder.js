@@ -5,7 +5,7 @@
 const rec = { on: false, t0: 0, open: new Map(), notes: [] };
 function recTick(act, now) {
   if (!rec.on) return;
-  const tNow = Math.max(0, (now - rec.t0) / 1000 - (+$('lat').value) / 1000);   // compensate mic delay
+  const tNow = Math.max(0, (now - rec.t0) / 1000 - latSec());   // compensate mic delay
   for (const m of act) {
     const o = rec.open.get(m);
     if (o) { o.last = tNow; o.miss = 0; } else rec.open.set(m, { t: tNow, last: tNow, miss: 0 });
@@ -46,7 +46,7 @@ function writeMIDI(notes) {
 }
 $('recBtn').onclick = () => {
   if (rec.on) { stopRec(); return; }
-  if (!stream) setStatus('Mic is off: only clicked keys will be recorded', true);
+  if (!stream && !(typeof midiConnected === 'function' && midiConnected())) setStatus('Mic is off: only clicked keys will be recorded', true);
   rec.notes = []; rec.open = new Map(); rec.t0 = performance.now(); rec.on = true;
   $('expBtn').disabled = true;
   $('recBtn').textContent = '⏹ Stop recording'; $('recBtn').classList.add('on');

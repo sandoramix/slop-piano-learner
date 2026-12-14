@@ -22,22 +22,60 @@ function sizeAnalyser() {
   fbuf = new Float32Array(analyser.frequencyBinCount);
   tbuf = new Float32Array(analyser.fftSize);
 }
+let micSrc = null, micStarting = false;
+// effective mic delay: none when only a MIDI keyboard is used (no acoustic latency)
+const latSec = () => (!stream && typeof midiConnected === 'function' && midiConnected()) ? 0 : (+$('lat').value) / 1000;
+async function openMicStream() {
+  const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  const gum = a => navigator.mediaDevices.getUserMedia({ audio: a });
+  if (prefs.micId) {
+    try { return await gum({ ...base, deviceId: { exact: prefs.micId } }); }
+    catch (e) { if (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError') throw e; }   // chosen mic is gone: use the default
+  }
+  return gum(base);
+}
 async function startMic() {
+  if (micStarting) return; micStarting = true;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  } catch (e) { setStatus('Mic blocked: ' + e.message + ' (use localhost or https)', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('not supported');
+    stream = await openMicStream();
+  } catch (e) { micStarting = false; setStatus('Mic blocked: ' + e.message + ' (use localhost or https)', true); return; }
+  micStarting = false;
+  const mine = stream, track = mine.getAudioTracks()[0];
+  if (track) {
+    const used = track.getSettings && track.getSettings().deviceId;
+    if (used && prefs.micId && used !== prefs.micId) { prefs.micId = ''; savePrefs(); }
+    track.addEventListener('ended', () => { if (stream === mine) { stopMic(); setStatus('Mic disconnected', true); } });
+  }
   const c = ctx(); sr = c.sampleRate;
   analyser = c.createAnalyser();
-  c.createMediaStreamSource(stream).connect(analyser);
+  micSrc = c.createMediaStreamSource(stream); micSrc.connect(analyser);
   sizeAnalyser();
   $('micBtn').textContent = '🎤 Mic on'; $('micBtn').classList.add('on'); keepAwake(true);
   setStatus('Listening…');
+  listMics();                                         // device names are only revealed once permission is granted
 }
 function stopMic() {
   if (stream) stream.getTracks().forEach(t => t.stop());
+  if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
   stream = null; analyser = null;
   $('micBtn').textContent = '🎤 Start mic'; $('micBtn').classList.remove('on'); keepAwake(false);
   $('lvl').style.width = '0'; setStatus('Mic off');
+}
+async function listMics() {
+  const sel = $('micSel');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) { sel.disabled = true; return; }
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications'); } catch (e) {}
+  sel.innerHTML = '';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+  add('', 'Default microphone');
+  devs.forEach((d, i) => { if (d.deviceId && d.deviceId !== 'default') add(d.deviceId, d.label || 'Microphone ' + (i + 1)); });
+  sel.value = [...sel.options].some(o => o.value === prefs.micId) ? prefs.micId : '';
+}
+function pickMic(id) {
+  prefs.micId = id; savePrefs();
+  if (stream) { stopMic(); startMic(); }              // switch live
 }
 function setStatus(t, err) { $('status').textContent = t; $('status').classList.toggle('err', !!err); }
 
@@ -99,6 +137,7 @@ function analyse() {
     }
   } else if (analyser) { lastRms = 0; prevCand = new Set(); }
   for (const [m, exp] of injected) { if (exp < now) injected.delete(m); else act.add(m); }
+  if (typeof midiNotes === 'function') for (const m of midiNotes(now)) act.add(m);   // MIDI keyboard
   active = act; activeKeys = new Set([...act].map(K));
   if (onset) consumed.clear();
   for (const k of [...consumed]) if (!activeKeys.has(k)) consumed.delete(k);

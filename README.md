@@ -21,7 +21,7 @@ hosting it for other devices (e.g. your phone) put it behind TLS.
   Imports are kept in the browser's local storage.
 - Modes: **Wait for me** (time stops until you play the lit keys), **Free** (no rhythm, next notes
   lined up), **Play along** (timing feedback), **Watch** (the app plays it).
-- Mic listening with chord detection, or click the on-screen keys.
+- Mic listening with chord detection (pick which microphone in Settings), a **MIDI keyboard** (USB or Bluetooth MIDI via Web MIDI; Chrome/Edge on desktop or Android, not iOS), or click the on-screen keys.
 - Hand and finger suggestions (from the file's fingering marks when present, otherwise computed:
   hand split per chord, reach limits, held notes, thumb-under/over).
 - Practice one hand (other hand dim / hidden / played for you), loop any bar range, change speed,
@@ -48,7 +48,8 @@ js/audio.js           sounds (sampled piano + synths), metronome click
 js/keyboard.js        on-screen keyboard, key highlighting, auto-scroll
 js/transport.js       steps, bar range, play/pause, matching, main frame loop
 js/draw.js            falling-notes lane, free-mode lane, overview strip
-js/mic.js             microphone analysis (spectrum peaks)
+js/mic.js             microphone analysis (spectrum peaks), mic selection
+js/midiin.js          live MIDI keyboard input (Web MIDI)
 js/recorder.js        record playing, write MIDI
 js/controls.js        hand pick, octave shift, sound selector wiring
 js/library.js         saved/bundled songs, importing files

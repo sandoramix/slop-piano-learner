@@ -17,6 +17,9 @@ $('delSong').onclick = () => {
   fillSongs('b:C major scale'); selectSong('b:C major scale');
 };
 $('micBtn').onclick = () => stream ? stopMic() : startMic();
+$('micSel').onchange = e => pickMic(e.target.value);
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listMics);
+listMics();
 $('playBtn').onclick = () => {
   if (mode === 'free') { resetRange(); return; }
   if (!running && pos >= endT - 1e-3) resetRange();
@@ -65,6 +68,7 @@ if (matchMedia('(max-width: 760px)').matches) $('optsDet').open = false;   // ke
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 initPicker();
 initMobile();
+initMidiUI();
 (async function init() {
   await loadSongIndex();                          // bundled MIDI list from songs/index.json
   fillSongs('b:C major scale');

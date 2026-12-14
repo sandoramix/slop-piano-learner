@@ -57,7 +57,7 @@ async function keepAwake(on) {
     if (on && 'wakeLock' in navigator && !wakeLock) {
       wakeLock = await navigator.wakeLock.request('screen');
       wakeLock.addEventListener('release', () => { wakeLock = null; });
-    } else if (!on && wakeLock && !stream) { await wakeLock.release(); wakeLock = null; }
+    } else if (!on && wakeLock && !stream && !(typeof midiConnected === 'function' && midiConnected())) { await wakeLock.release(); wakeLock = null; }
   } catch (e) { wakeLock = null; }
 }
 

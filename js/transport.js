@@ -81,7 +81,7 @@ function hit(s, ts) {
 }
 function tryMatch() {
   if ((!running && mode !== 'free') || mode === 'demo' || !steps.length) return;
-  const lat = +$('lat').value / 1000, win = 0.35 * speed;
+  const lat = latSec(), win = 0.35 * speed;
   let guard = 0;
   while (ptr < endPtr && guard++ < 8) {
     const s = steps[ptr];
@@ -104,7 +104,7 @@ function frame(ts) {
       else $('fb').textContent = 'Range complete 🎉';
     }
   } else if (running) {
-    const lat = +$('lat').value / 1000;
+    const lat = latSec();
     let np = pos + dtReal * speed;
     waiting = false;
     if (mode === 'wait' && ptr < endPtr) {
