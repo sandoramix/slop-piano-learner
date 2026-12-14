@@ -95,6 +95,11 @@
   .card label { white-space:normal; }
   .card select { max-width:100%; }
   .moreBtn { display:none; }
+  /* device pickers: long device names must not stretch the card */
+  .card label:has(select) { width:100%; }
+  .card label select { flex:1 1 auto; min-width:0; width:100%; text-overflow:ellipsis; }
+  .card .hint { max-width:100%; overflow-wrap:anywhere; }
+  #topPanel #heard { min-width:0; }
 
   /* ---------- phones / small tablets ---------- */
   /* song picker */
@@ -154,8 +159,14 @@
     .pkItem { padding:12px 12px; }
     .pkTitle { white-space:normal; }
     #topPanel .spacer { display:none; }
-    #topPanel button.primary { flex:1 1 auto; white-space:nowrap; padding:7px 8px; }
-    #topPanel .meter { flex:1 1 40px; }
+    #topPanel button.primary { flex:1 1 calc(50% - 8px); white-space:nowrap; padding:7px 8px; }
+    #topPanel #importBtn { flex:1 1 100%; order:-2; }
+    #topPanel #midiBtn, #topPanel #micBtn { order:2; }
+    #topPanel .meter { flex:1 1 40px; order:3; }
+    #topPanel > span { order:3; font-size:13px; }
+    #delSong { order:-1; }
+    .card label { flex-wrap:wrap; }
+    .card input[type=range] { flex:1 1 90px; }
     .moreBtn { display:inline-flex; align-items:center; justify-content:center; }
     #moreCtl { display:none; gap:8px; }
     .grp { flex-basis:100%; }
@@ -177,6 +188,7 @@
     main > details.panel:not(#optsDet), main > p.hint { order:9; }
     #topPanel > span { display:none; }
     #topPanel .spacer { display:none; }
+    #topPanel button.primary { white-space:nowrap; padding:3px 8px; }
     #songPick { flex:1; max-width:none; }
     #topPanel .meter { width:70px; }
     #transPanel .seg label { padding:5px 8px; font-size:14px; }
