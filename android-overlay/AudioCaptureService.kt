@@ -91,7 +91,8 @@ class AudioCaptureService : Service() {
 
     private fun begin(code: Int, data: Intent, rate: Int) {
         val mpm = getSystemService(MediaProjectionManager::class.java)
-        val proj = mpm.getMediaProjection(code, data)
+        val proj: MediaProjection = mpm.getMediaProjection(code, data)
+            ?: throw IllegalStateException("screen-capture grant was rejected")
         // Android 14 requires a callback to be registered before capturing
         proj.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() { stopSelf() }
