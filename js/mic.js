@@ -51,7 +51,8 @@ const WORKLET_SRC = `class PcmIn extends AudioWorkletProcessor {
     return true; } }
 registerProcessor('pcm-in', PcmIn);`;
 let workletCtx = null;
-async function openNativeAudio() {
+const hasNativeMic = () => !!(window.AndroidAudio && window.AndroidAudio.startMic);
+async function openNativeAudio(kind) {                   // kind: 'playback' (other apps' audio) or 'mic'
   const c = ctx();
   if (workletCtx !== c) {
     const url = URL.createObjectURL(new Blob([WORKLET_SRC], { type: 'text/javascript' }));
@@ -76,31 +77,46 @@ async function openNativeAudio() {
       const t = setTimeout(() => rej(new Error('no answer from the Android side')), 120000);
       window.__nativeAudioReady = () => { clearTimeout(t); res(); };
       window.__nativeAudioError = m => { clearTimeout(t); rej(new Error(m)); };
-      window.AndroidAudio.start(c.sampleRate);
+      if (kind === 'mic') window.AndroidAudio.startMic(c.sampleRate); else window.AndroidAudio.start(c.sampleRate);
     });
   } catch (e) { cleanup(); throw e; }
-  window.__nativeAudioError = m => { if (stream === out) { stopMic(); setStatus('Phone audio stopped: ' + m, true); } };
-  window.__nativeAudioStopped = () => { if (stream === out) { stopMic(); setStatus('Phone audio capture stopped', true); } };
+  window.__nativeAudioError = m => { if (stream === out) { stopMic(); setStatus('Audio stopped: ' + m, true); showRetry(true); } };
+  window.__nativeAudioStopped = () => { if (stream === out) { stopMic(); setStatus('Audio capture stopped', true); showRetry(true); } };
   return out;
 }
 async function openMicStream() {
   const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const gum = a => navigator.mediaDevices.getUserMedia({ audio: a });
-  if (prefs.micId === SYSTEM_AUDIO && hasNativeAudio()) return openNativeAudio();
+  if (prefs.micId === SYSTEM_AUDIO && hasNativeAudio()) return openNativeAudio('playback');
   if (prefs.micId === SYSTEM_AUDIO && canShareAudio()) return openSystemAudio();
   if (prefs.micId === SYSTEM_AUDIO) prefs.micId = '';
-  if (prefs.micId) {
-    try { return await gum({ ...base, deviceId: { exact: prefs.micId } }); }
-    catch (e) { if (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError') throw e; }   // chosen mic is gone: use the default
+  // Android app: the WebView's own mic permission handling is unreliable, so use the native recorder
+  // for the default mic and as a fallback when the browser way fails
+  if (hasNativeMic() && !prefs.micId) return openNativeAudio('mic');
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no microphone access in this browser');
+    if (prefs.micId) {
+      try { return await gum({ ...base, deviceId: { exact: prefs.micId } }); }
+      catch (e) { if (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError') throw e; }   // chosen mic is gone: use the default
+    }
+    return await gum(base);
+  } catch (e) {
+    if (hasNativeMic()) return openNativeAudio('mic');
+    throw e;
   }
-  return gum(base);
 }
+const retryBtn = () => document.getElementById('retryBtn');
+function showRetry(on) { const b = retryBtn(); if (b) b.hidden = !on; }
 async function startMic() {
   if (micStarting) return; micStarting = true;
+  showRetry(false);
   try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('not supported');
     stream = await openMicStream();
-  } catch (e) { micStarting = false; setStatus('Mic blocked: ' + e.message + ' (use localhost or https)', true); return; }
+  } catch (e) {
+    micStarting = false;
+    const hint = window.isSecureContext === false ? ' (use localhost or https)' : '';
+    setStatus('Mic problem: ' + (e.message || e.name) + hint, true); showRetry(true); return;
+  }
   micStarting = false;
   const mine = stream, track = mine.getAudioTracks()[0];
   if (track) {
@@ -126,9 +142,10 @@ function stopMic() {
 }
 async function listMics() {
   const sel = $('micSel');
-  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) { sel.disabled = true; return; }
+  const canEnum = !!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices);
+  if (!canEnum && !hasNativeAudio()) { sel.disabled = true; return; }
   let devs = [];
-  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications'); } catch (e) {}
+  try { if (canEnum) devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications'); } catch (e) {}
   sel.innerHTML = '';
   const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
   add('', 'Default microphone');

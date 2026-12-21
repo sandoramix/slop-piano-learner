@@ -13,9 +13,15 @@ import org.json.JSONObject
 class MainActivity : TauriActivity() {
     private var web: WebView? = null
     private var pendingRate = 48000
+    private var pendingMic = false
+    private var mic: MicCapture? = null
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) askProjection() else fail("microphone permission denied (Android needs it for audio capture)")
+        when {
+            !ok -> fail("microphone permission denied. Tap Retry, or allow it in Settings → Apps → Piano Practice → Permissions")
+            pendingMic -> beginMic()
+            else -> askProjection()
+        }
     }
 
     private val projectionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -42,8 +48,14 @@ class MainActivity : TauriActivity() {
     }
 
     override fun onDestroy() {
+        mic?.stop()
         if (isFinishing) AudioCaptureService.stop(this)
         super.onDestroy()
+    }
+
+    private fun beginMic() {
+        mic?.stop()
+        mic = MicCapture(pendingRate).also { it.start() }
     }
 
     private fun js(code: String) {
@@ -61,18 +73,30 @@ class MainActivity : TauriActivity() {
         @JavascriptInterface
         fun available(): Boolean = Build.VERSION.SDK_INT >= 29
 
+        /** Capture what other apps play. */
         @JavascriptInterface
-        fun start(rate: Int) {
+        fun start(rate: Int) = begin(rate, false)
+
+        /** Capture the phone's microphone. */
+        @JavascriptInterface
+        fun startMic(rate: Int) = begin(rate, true)
+
+        private fun begin(rate: Int, forMic: Boolean) {
             runOnUiThread {
                 pendingRate = rate
-                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) askProjection()
-                else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                pendingMic = forMic
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    if (forMic) beginMic() else askProjection()
+                } else micPermission.launch(Manifest.permission.RECORD_AUDIO)
             }
         }
 
         @JavascriptInterface
         fun stop() {
-            runOnUiThread { AudioCaptureService.stop(this@MainActivity) }
+            runOnUiThread {
+                mic?.stop(); mic = null
+                AudioCaptureService.stop(this@MainActivity)
+            }
         }
     }
 }

@@ -17,6 +17,7 @@ $('delSong').onclick = () => {
   fillSongs('b:C major scale'); selectSong('b:C major scale');
 };
 $('micBtn').onclick = () => stream ? stopMic() : startMic();
+$('retryBtn').onclick = () => startMic();
 $('micSel').onchange = e => pickMic(e.target.value);
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listMics);
 listMics();
@@ -57,14 +58,44 @@ $('addSong').onclick = () => {
   } catch (e) { alert(e.message); }
 };
 addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;                        // typing in a settings dialog must not toggle play
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox' && document.activeElement.type !== 'radio') return;
   if (e.code === 'Space' && mode !== 'free') { e.preventDefault(); $('playBtn').click(); }
 });
 addEventListener('resize', resizeCanvases);
 
+// ---- modals: Settings (tabs) and, on small screens, the practice options sheet ----
+function showSettingsTab(name) {
+  const dlg = $('settingsDlg');
+  dlg.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  dlg.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== name; });
+  $('opts').scrollTop = 0;
+}
+function openSettings(tab) {
+  const dlg = $('settingsDlg');
+  if (tab) showSettingsTab(tab);
+  if (!dlg.open) dlg.showModal();
+}
+function initDialogs() {
+  document.querySelectorAll('dialog').forEach(d => {
+    d.querySelector('.dlgClose').onclick = () => d.close();
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });     // click on the dimmed backdrop
+  });
+  $('settingsBtn').onclick = () => openSettings();
+  $('settingsDlg').querySelectorAll('.tabs button').forEach(b => { b.onclick = () => showSettingsTab(b.dataset.tab); });
+  const more = $('moreDlg'), ctl = $('moreCtl');
+  $('moreBtn').onclick = () => {
+    $('moreDlgBody').appendChild(ctl); ctl.classList.add('open');
+    more.showModal();
+  };
+  more.addEventListener('close', () => {
+    ctl.classList.remove('open'); $('transPanel').appendChild(ctl);
+    if (typeof fitStageSoon === 'function') fitStageSoon();
+  });
+}
+
 buildHands();
-$('moreBtn').onclick = () => $('moreCtl').classList.toggle('open');
-if (matchMedia('(max-width: 760px)').matches) $('optsDet').open = false;   // keep phones uncluttered
+initDialogs();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 initPicker();
 initMobile();

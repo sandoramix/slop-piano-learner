@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Piano Practice</title>
-<link rel="stylesheet" href="css/style.css?v=12">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body data-view="falling">
 <div id="drop">Drop MusicXML / MXL / MIDI file</div>
@@ -22,6 +22,8 @@
     <span id="title"></span>
     <div class="spacer"></div>
     <a id="apkLink" class="btnlink" hidden href="https://github.com/sandoramix/slop-piano-learner/releases/latest/download/piano-practice.apk" title="Android app: can listen to what other apps play, and updates itself">⬇ Android app</a>
+    <button id="settingsBtn" title="Settings: display, sound, mic, MIDI, hands, recording">⚙ Settings</button>
+    <button id="retryBtn" hidden title="Try the microphone / audio prompts again">↻ Retry</button>
     <span id="status">Mic off</span>
   </div>
 
@@ -106,98 +108,146 @@
     </div>
   </div>
 
-  <details class="panel" id="optsDet" open>
-    <summary>Settings</summary>
-    <div id="opts">
-      <fieldset class="card">
-        <legend>Display</legend>
-        <label title="Fit: the whole keyboard is always on screen and never moves. Zoomed: bigger keys, you scroll yourself.">Keyboard <select id="kbMode"><option value="fit">Fit screen (never moves)</option><option value="zoom">Zoomed, I scroll</option><option value="follow">Zoomed, follows notes</option></select></label>
-        <label>Block labels <select id="lblMode"><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">None</option></select></label>
-        <label title="Sheet view: which clef the bottom (left hand) staff uses. Auto picks treble only when the left hand stays high.">Bottom staff <select id="clefSel"><option value="auto">Auto</option><option value="R">Treble, like top</option><option value="L">Bass</option></select></label>
-        <label><input type="checkbox" id="labels" checked> Key labels</label>
-        <label title="No pulsing keys, no gliding"><input type="checkbox" id="calm"> Calm mode</label>
-      </fieldset>
-      <fieldset class="card">
-        <legend>Hands &amp; tracks</legend>
-        <label title="For files with two piano tracks: on = first (top) track is the right hand, second is the left. Off = guess from how high the notes are."><input type="checkbox" id="staffOrder" checked> Top track = right hand</label>
-        <div id="tracks"></div>
-      </fieldset>
-      <fieldset class="card">
-        <legend>Sound</legend>
-        <label>Sound <select id="inst">
-        <option value="piano">Real piano (samples)</option>
-        <option value="epiano">Electric piano</option>
-        <option value="organ">Organ</option>
-        <option value="musicbox">Music box</option>
-        <option value="synth">Soft synth</option>
-        </select></label>
-        <button id="hearNext">🔊 Hear next</button>
-      </fieldset>
-      <fieldset class="card">
-        <legend>MIDI keyboard</legend>
-        <label>Input <select id="midiSel"><option value="all">Press “Connect keyboard”</option></select></label>
-        <label title="Turn on if your keyboard has no speaker of its own (otherwise you hear it twice)"><input type="checkbox" id="midiSound"> Play sound from the app</label>
-        <span id="midiInfo" class="hint">USB or Bluetooth MIDI. Needs Chrome/Edge on desktop or Android (not iPhone/iPad). Bluetooth keyboards must be paired in the system's Bluetooth settings first.</span>
-      </fieldset>
-      <fieldset class="card">
-        <legend>Microphone</legend>
-        <label>Input <select id="micSel"><option value="">Default microphone</option></select></label>
-        <label>Mic sensitivity <input type="range" id="sens" min="1" max="100" value="60"></label>
-        <label>Mic delay <input type="range" id="lat" min="0" max="400" value="120" style="width:90px"><b id="latV" style="color:var(--text)">120ms</b></label>
-        <label><input type="checkbox" id="anyOct"> Accept any octave</label>
-      </fieldset>
-      <fieldset class="card">
-        <legend>Recording</legend>
-        <button id="recBtn" title="Records the notes the mic hears (and keys you click) so you can export them">⏺ Record my playing</button>
-        <button id="expBtn" disabled>💾 Export MIDI</button>
-        <span id="recInfo" class="hint"></span>
-      </fieldset>
-    </div>
-  </details>
-
-  <details class="panel">
-    <summary>How to get a MuseScore sheet in here</summary>
-    <p class="hint">musescore.com pages can't be read directly by a web page (login + browser security). Instead, download the file, then import it:</p>
-    <ol class="hint">
-      <li>On the score page click <b>Download</b> → pick <b>MusicXML</b> (best: keeps both hands, rests, ties, repeats, tempo) or <b>MIDI</b>. Needs a free MuseScore account; some scores are download-locked by their uploader/Pro.</li>
-      <li>Or open the score in MuseScore Studio and use File → Export → <code>.mxl</code> / <code>.musicxml</code> / <code>.mid</code>.</li>
-      <li>Click <b>Import sheet</b> or drop the file on this page. Imports are kept in your browser's library.</li>
-    </ol>
-    <p class="hint">Bars are numbered in playback order (repeats unrolled). D.C./D.S./coda jumps are not followed.</p>
-  </details>
-
-  <details class="panel">
-    <summary>Type your own simple melody</summary>
-    <p class="hint">Space-separated notes, e.g. <code>C4 E4 G4 Bb3 F#4</code>. One quarter note each.</p>
-    <textarea id="custom" placeholder="C4 E4 G4 C5 G4 E4 C4"></textarea>
-    <div class="row" style="margin-top:8px">
-      <input type="text" id="customName" placeholder="Name" style="flex:1">
-      <button id="addSong">Add &amp; practice</button>
-    </div>
-  </details>
-
-  <p class="hint">Fingers: 1 = thumb … 5 = pinky. Taken from the file when it has fingering marks, otherwise suggested by the app (a guide, not gospel; change a track's hand below if it guessed wrong). Space = play/pause · Mic tips: quiet room, mic near piano, raise sensitivity if keys don't register; use headphones with metronome. No mic? Connect a MIDI keyboard or click on-screen keys to play.</p>
+  <!-- Settings: one modal with tabs instead of a long section at the bottom of the page -->
 </main>
 
-<script src="js/util.js?v=12"></script>
-<script src="js/score.js?v=12"></script>
-<script src="js/musicxml.js?v=12"></script>
-<script src="js/midi.js?v=12"></script>
-<script src="js/state.js?v=12"></script>
-<script src="js/fingering.js?v=12"></script>
-<script src="js/audio.js?v=12"></script>
-<script src="js/keyboard.js?v=12"></script>
-<script src="js/transport.js?v=12"></script>
-<script src="js/draw.js?v=12"></script>
-<script src="js/sheet.js?v=12"></script>
-<script src="js/mobile.js?v=12"></script>
-<script src="js/mic.js?v=12"></script>
-<script src="js/midiin.js?v=12"></script>
-<script src="js/recorder.js?v=12"></script>
-<script src="js/controls.js?v=12"></script>
-<script src="js/library.js?v=12"></script>
-<script src="js/picker.js?v=12"></script>
-<script src="js/updater.js?v=12"></script>
-<script src="js/main.js?v=12"></script>
+<dialog id="settingsDlg" aria-labelledby="settingsTitle">
+  <div class="dlgBox">
+    <div class="dlgHead"><h2 id="settingsTitle">Settings</h2><button class="dlgClose" aria-label="Close">✕</button></div>
+    <div class="tabs" role="tablist">
+      <button data-tab="display" class="on" role="tab">Display</button>
+      <button data-tab="sound" role="tab">Sound</button>
+      <button data-tab="input" role="tab">Mic &amp; MIDI</button>
+      <button data-tab="hands" role="tab">Hands</button>
+      <button data-tab="record" role="tab">Record</button>
+      <button data-tab="songs" role="tab">Add songs</button>
+      <button data-tab="help" role="tab">Help</button>
+      <button data-tab="about" role="tab">About</button>
+    </div>
+    <div class="dlgBody" id="opts">
+      <section data-pane="display">
+        <fieldset class="card">
+          <legend>Display</legend>
+          <label title="Fit: the whole keyboard is always on screen and never moves. Zoomed: bigger keys, you scroll yourself.">Keyboard <select id="kbMode"><option value="fit">Fit screen (never moves)</option><option value="zoom">Zoomed, I scroll</option><option value="follow">Zoomed, follows notes</option></select></label>
+          <label>Block labels <select id="lblMode"><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">None</option></select></label>
+          <label title="Sheet view: which clef the bottom (left hand) staff uses. Auto picks treble only when the left hand stays high.">Bottom staff <select id="clefSel"><option value="auto">Auto</option><option value="R">Treble, like top</option><option value="L">Bass</option></select></label>
+          <label><input type="checkbox" id="labels" checked> Key labels</label>
+          <label title="No pulsing keys, no gliding"><input type="checkbox" id="calm"> Calm mode</label>
+        </fieldset>
+      </section>
+      <section data-pane="sound" hidden>
+        <fieldset class="card">
+          <legend>Sound</legend>
+          <label>Sound <select id="inst">
+          <option value="piano">Real piano (samples)</option>
+          <option value="epiano">Electric piano</option>
+          <option value="organ">Organ</option>
+          <option value="musicbox">Music box</option>
+          <option value="synth">Soft synth</option>
+          </select></label>
+          <button id="hearNext">🔊 Hear next</button>
+        </fieldset>
+      </section>
+      <section data-pane="input" hidden>
+        <fieldset class="card">
+          <legend>Microphone</legend>
+          <label>Input <select id="micSel"><option value="">Default microphone</option></select></label>
+          <label>Mic sensitivity <input type="range" id="sens" min="1" max="100" value="60"></label>
+          <label>Mic delay <input type="range" id="lat" min="0" max="400" value="120" style="width:90px"><b id="latV" style="color:var(--text)">120ms</b></label>
+          <label><input type="checkbox" id="anyOct"> Accept any octave</label>
+        </fieldset>
+        <fieldset class="card">
+          <legend>MIDI keyboard</legend>
+          <label>Input <select id="midiSel"><option value="all">Press “Connect keyboard”</option></select></label>
+          <label title="Turn on if your keyboard has no speaker of its own (otherwise you hear it twice)"><input type="checkbox" id="midiSound"> Play sound from the app</label>
+          <span id="midiInfo" class="hint">USB or Bluetooth MIDI. Needs Chrome/Edge on desktop or Android (not iPhone/iPad). Bluetooth keyboards must be paired in the system's Bluetooth settings first.</span>
+        </fieldset>
+      </section>
+      <section data-pane="hands" hidden>
+        <fieldset class="card">
+          <legend>Hands &amp; tracks</legend>
+          <label title="For files with two piano tracks: on = first (top) track is the right hand, second is the left. Off = guess from how high the notes are."><input type="checkbox" id="staffOrder" checked> Top track = right hand</label>
+          <div id="tracks"></div>
+        </fieldset>
+      </section>
+      <section data-pane="record" hidden>
+        <fieldset class="card">
+          <legend>Recording</legend>
+          <button id="recBtn" title="Records the notes the mic hears (and keys you click) so you can export them">⏺ Record my playing</button>
+          <button id="expBtn" disabled>💾 Export MIDI</button>
+          <span id="recInfo" class="hint"></span>
+        </fieldset>
+      </section>
+      <section data-pane="songs" hidden>
+        <fieldset class="card">
+          <legend>Type your own simple melody</legend>
+          <p class="hint">Space-separated notes, e.g. <code>C4 E4 G4 Bb3 F#4</code>. One quarter note each.</p>
+          <textarea id="custom" placeholder="C4 E4 G4 C5 G4 E4 C4"></textarea>
+          <div class="row" style="width:100%">
+            <input type="text" id="customName" placeholder="Name" style="flex:1">
+            <button id="addSong">Add &amp; practice</button>
+          </div>
+        </fieldset>
+        <fieldset class="card">
+          <legend>How to get a MuseScore sheet in here</legend>
+          <p class="hint">musescore.com pages can't be read directly by a web page (login + browser security). Instead, download the file, then import it:</p>
+          <ol class="hint">
+            <li>On the score page click <b>Download</b> → pick <b>MusicXML</b> (best: keeps both hands, rests, ties, repeats, tempo) or <b>MIDI</b>. Needs a free MuseScore account; some scores are download-locked by their uploader/Pro.</li>
+            <li>Or open the score in MuseScore Studio and use File → Export → <code>.mxl</code> / <code>.musicxml</code> / <code>.mid</code>.</li>
+            <li>Click <b>Import sheet</b> or drop the file on this page. Imports are kept in your browser's library.</li>
+          </ol>
+          <p class="hint">Bars are numbered in playback order (repeats unrolled). D.C./D.S./coda jumps are not followed.</p>
+        </fieldset>
+      </section>
+      <section data-pane="help" hidden>
+        <fieldset class="card">
+          <legend>Tips</legend>
+          <p class="hint">Fingers: 1 = thumb … 5 = pinky. Taken from the file when it has fingering marks, otherwise suggested by the app (a guide, not gospel; change a track's hand under Hands if it guessed wrong).</p>
+          <p class="hint">Space = play/pause.</p>
+          <p class="hint">Mic tips: quiet room, mic near piano, raise sensitivity if keys don't register; use headphones with the metronome. No mic? Connect a MIDI keyboard or click on-screen keys to play.</p>
+        </fieldset>
+      </section>
+      <section data-pane="about" hidden>
+        <fieldset class="card">
+          <legend>About</legend>
+          <div>🎹 Piano Practice <b id="verNow" style="color:var(--text)"></b></div>
+          <button id="updBtn">Check for updates</button>
+          <span id="updInfo" class="hint"></span>
+          <a class="hint" href="https://github.com/sandoramix/slop-piano-learner" target="_blank" rel="noopener">github.com/sandoramix/slop-piano-learner</a>
+        </fieldset>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<!-- Practice options as a sheet on small screens (the controls move in here while it is open) -->
+<dialog id="moreDlg" aria-labelledby="moreTitle">
+  <div class="dlgBox">
+    <div class="dlgHead"><h2 id="moreTitle">Practice options</h2><button class="dlgClose" aria-label="Close">✕</button></div>
+    <div class="dlgBody" id="moreDlgBody"></div>
+  </div>
+</dialog>
+
+
+<script src="js/util.js?v=13"></script>
+<script src="js/score.js?v=13"></script>
+<script src="js/musicxml.js?v=13"></script>
+<script src="js/midi.js?v=13"></script>
+<script src="js/state.js?v=13"></script>
+<script src="js/fingering.js?v=13"></script>
+<script src="js/audio.js?v=13"></script>
+<script src="js/keyboard.js?v=13"></script>
+<script src="js/transport.js?v=13"></script>
+<script src="js/draw.js?v=13"></script>
+<script src="js/sheet.js?v=13"></script>
+<script src="js/mobile.js?v=13"></script>
+<script src="js/mic.js?v=13"></script>
+<script src="js/midiin.js?v=13"></script>
+<script src="js/recorder.js?v=13"></script>
+<script src="js/controls.js?v=13"></script>
+<script src="js/library.js?v=13"></script>
+<script src="js/picker.js?v=13"></script>
+<script src="js/updater.js?v=13"></script>
+<script src="js/main.js?v=13"></script>
 </body>
 </html>

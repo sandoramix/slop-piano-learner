@@ -11,7 +11,8 @@
       {
         "title": "Piano Practice",
         "width": 1100,
-        "height": 800
+        "height": 800,
+        "useHttpsScheme": true
       }
     ],
     "security": {

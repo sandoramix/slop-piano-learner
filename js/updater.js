@@ -4,6 +4,7 @@
 // ====================================================================
 const UPDATE_REPO = 'sandoramix/slop-piano-learner';
 const UPDATE_APK = 'piano-practice.apk';
+const inAndroidApp = () => !!(window.AndroidApp && window.AndroidApp.version);
 
 function semverParts(v) { return String(v).replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0); }
 function isNewer(a, b) {                                   // is version a newer than b?
@@ -29,20 +30,50 @@ function showUpdateBar(tag, url) {
   };
 }
 
-async function checkForUpdate() {
-  if (!window.AndroidApp || !window.AndroidApp.version) return;
-  try {
-    const r = await fetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) return;                                     // private repo, offline, rate limited: stay quiet
-    const rel = await r.json();
-    const asset = (rel.assets || []).find(a => a.name === UPDATE_APK);
-    if (asset && isNewer(rel.tag_name, window.AndroidApp.version())) showUpdateBar(rel.tag_name, asset.browser_download_url);
-  } catch (e) {}
+async function latestRelease() {
+  const r = await fetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error('GitHub answered ' + r.status);
+  const rel = await r.json();
+  const asset = (rel.assets || []).find(a => a.name === UPDATE_APK);
+  return { tag: rel.tag_name, url: asset && asset.browser_download_url };
 }
-window.addEventListener('load', () => setTimeout(checkForUpdate, 3000));
+
+// manual = true when the user pressed "Check for updates": report the result instead of staying quiet
+async function checkForUpdate(manual) {
+  if (!inAndroidApp()) return;
+  const info = document.getElementById('updInfo'), btn = document.getElementById('updBtn');
+  const say = t => { if (manual && info) info.textContent = t; };
+  if (manual && btn) btn.disabled = true;
+  say('Checking…');
+  try {
+    const { tag, url } = await latestRelease();
+    const cur = window.AndroidApp.version();
+    if (url && isNewer(tag, cur)) {
+      say('Version ' + tag.replace(/^v/, '') + ' is available.');
+      if (manual) { const d = document.getElementById('settingsDlg'); if (d && d.open) d.close(); }
+      showUpdateBar(tag, url);
+    } else say('You are up to date.');
+  } catch (e) { say('Could not check: ' + e.message); }
+  if (btn) btn.disabled = false;
+}
+
+function initAbout() {
+  const now = document.getElementById('verNow'), btn = document.getElementById('updBtn'), info = document.getElementById('updInfo');
+  if (!now) return;
+  if (inAndroidApp()) {
+    now.textContent = 'v' + window.AndroidApp.version();
+    btn.onclick = () => checkForUpdate(true);
+  } else {
+    now.textContent = 'web version';
+    btn.hidden = true;
+    info.textContent = 'The web page is always the newest version. Updates only apply to the Android app.';
+  }
+}
+
+window.addEventListener('load', () => { initAbout(); setTimeout(() => checkForUpdate(false), 3000); });
 
 // "Download the app" link: only for Android visitors using a normal browser (not inside the app's own WebView)
 (() => {
-  const inApp = !!window.AndroidApp || /; wv\)/.test(navigator.userAgent);
+  const inApp = inAndroidApp() || /; wv\)/.test(navigator.userAgent);
   if (/Android/i.test(navigator.userAgent) && !inApp) document.getElementById('apkLink').hidden = false;
 })();

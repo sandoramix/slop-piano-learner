@@ -214,3 +214,28 @@
     background:var(--panel); border:1px solid var(--accent); border-radius:12px; padding:8px 12px; box-shadow:0 4px 18px #0008; max-width:calc(100vw - 24px); }
 
   .btnlink { color:var(--accent); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; text-decoration:none; font-size:13px; white-space:nowrap; }
+
+  /* ---------- modals: settings (tabs) and practice-options sheet ---------- */
+  dialog { border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--text); padding:0;
+           width:min(780px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); }
+  dialog::backdrop { background:rgba(5,6,10,.7); }
+  .dlgBox { display:flex; flex-direction:column; max-height:calc(100dvh - 24px); }
+  .dlgHead { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .dlgHead h2 { margin:0; font-size:17px; }
+  .dlgClose { padding:4px 10px; }
+  .tabs { display:flex; gap:2px; padding:6px 10px 0; overflow-x:auto; border-bottom:1px solid var(--line); flex:none; }
+  .tabs button { background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--dim); padding:9px 12px; white-space:nowrap; }
+  .tabs button.on { color:var(--text); border-bottom-color:var(--accent); }
+  .dlgBody { overflow:auto; padding:12px 14px 16px; }
+  #opts { display:block; margin-top:0; }
+  section[data-pane]:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; align-items:start; }
+  .card textarea { width:100%; box-sizing:border-box; }
+  #settingsBtn { white-space:nowrap; }
+  @media (max-width:760px) {
+    dialog { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border:0; border-radius:0; }
+    .dlgBox { height:100dvh; max-height:100dvh; }
+    .dlgHead { padding-top:max(10px, env(safe-area-inset-top)); }
+    .dlgBody { padding-bottom:max(16px, env(safe-area-inset-bottom)); }
+    #moreDlg { height:auto; max-height:85dvh; margin:auto 0 0; border-radius:14px 14px 0 0; border-top:1px solid var(--line); }
+    #moreDlg .dlgBox { height:auto; max-height:85dvh; }
+  }
