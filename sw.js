@@ -1,7 +1,7 @@
 // Offline cache: network first (so updates show up), cache as fallback.
 // Core files are cached at install; everything else (songs, piano samples) is cached after first use.
 // Keep V equal to the ?v= on the stylesheet and script URLs in index.html.
-const V = 11;
+const V = 12;
 const CACHE = 'piano-practice-v' + V;
 const CORE = [
   './', './index.html', './manifest.webmanifest', './icon.svg', './css/style.css',

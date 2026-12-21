@@ -40,3 +40,9 @@ async function checkForUpdate() {
   } catch (e) {}
 }
 window.addEventListener('load', () => setTimeout(checkForUpdate, 3000));
+
+// "Download the app" link: only for Android visitors using a normal browser (not inside the app's own WebView)
+(() => {
+  const inApp = !!window.AndroidApp || /; wv\)/.test(navigator.userAgent);
+  if (/Android/i.test(navigator.userAgent) && !inApp) document.getElementById('apkLink').hidden = false;
+})();
