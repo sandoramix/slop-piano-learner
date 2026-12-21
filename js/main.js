@@ -24,9 +24,16 @@ listMics();
 $('playBtn').onclick = () => {
   if (mode === 'free') { resetRange(); return; }
   if (!running && pos >= endT - 1e-3) resetRange();
+  else if (!running && seeked && mode !== 'wait') { pos -= 1; beatPtr = lb(score.beats, pos, byT); }
+  seeked = false;
+  if (!running) followSheet();
   setRunning(!running);
 };
-$('stopBtn').onclick = () => { setRunning(false); resetRange(); };
+$('stopBtn').onclick = () => { setRunning(false); resetRange(); seeked = false; followSheet(); };
+$('prevBar').onclick = () => stepBar(-1);
+$('nextBar').onclick = () => stepBar(1);
+$('prevStep').onclick = () => seek(ptr - 1);
+$('nextStep').onclick = () => seek(ptr + 1);
 document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
   mode = document.querySelector('input[name=mode]:checked').value; setRunning(false); resetRange();
 });
@@ -61,6 +68,10 @@ addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;                        // typing in a settings dialog must not toggle play
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox' && document.activeElement.type !== 'radio') return;
   if (e.code === 'Space' && mode !== 'free') { e.preventDefault(); $('playBtn').click(); }
+  const dir = e.code === 'ArrowLeft' ? -1 : e.code === 'ArrowRight' ? 1 : 0;
+  if (dir && !/INPUT|SELECT/.test(document.activeElement.tagName) && !$('songPick').contains(document.activeElement)) {
+    e.preventDefault(); if (e.shiftKey) stepBar(dir); else seek(ptr + dir);
+  }
 });
 addEventListener('resize', resizeCanvases);
 
@@ -90,7 +101,6 @@ function initDialogs() {
   };
   more.addEventListener('close', () => {
     ctl.classList.remove('open'); $('transPanel').appendChild(ctl);
-    if (typeof fitStageSoon === 'function') fitStageSoon();
   });
 }
 

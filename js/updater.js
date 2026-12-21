@@ -22,10 +22,16 @@ function showUpdateBar(tag, url) {
   const later = document.createElement('button'); later.textContent = 'Later';
   bar.replaceChildren(msg, go, later);
   later.onclick = () => bar.remove();
+  const ready = () => {                        // the APK is on the phone: only the install step is left
+    msg.textContent = 'Version ' + tag.replace(/^v/, '') + ' is downloaded.';
+    go.textContent = 'Install'; go.disabled = false; later.disabled = false;
+  };
+  if (window.AndroidApp.cached && window.AndroidApp.cached(url)) ready();
   go.onclick = () => {
-    go.disabled = true; later.disabled = true; msg.textContent = 'Downloading…';
-    window.__updateProgress = p => { msg.textContent = p < 100 ? 'Downloading… ' + p + '%' : 'Downloaded. Confirm the install on the next screen.'; if (p >= 100) later.disabled = false; };
-    window.__updateError = m => { msg.textContent = 'Update failed: ' + m; go.disabled = false; later.disabled = false; };
+    go.disabled = true; later.disabled = false;
+    if (go.textContent !== 'Install') msg.textContent = 'Downloading…';
+    window.__updateProgress = p => { if (p < 100) msg.textContent = 'Downloading… ' + p + '%'; else ready(); };
+    window.__updateError = m => { msg.textContent = 'Update: ' + m; go.disabled = false; later.disabled = false; };
     window.AndroidApp.install(url);
   };
 }

@@ -20,4 +20,11 @@ function lb(arr, t, get) {            // first index with get(arr[i]) >= t
   return a;
 }
 const byT = x => x.t, byT0 = x => x.t0;
+// icon button: swap the icon and the label (the label is hidden on small screens, so keep aria-label in step)
+function setBtn(id, icon, text) {
+  const b = $(id);
+  b.querySelector('use').setAttribute('href', '#i-' + icon);
+  b.querySelector('.txt').textContent = text;
+  b.setAttribute('aria-label', text);
+}
 

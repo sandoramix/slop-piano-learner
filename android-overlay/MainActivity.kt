@@ -2,12 +2,22 @@ package __PACKAGE__
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
@@ -31,6 +41,45 @@ class MainActivity : TauriActivity() {
         } else {
             fail("screen-capture permission denied (choose \"Entire screen\" and allow)")
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        super.onCreate(savedInstanceState)
+        // Pad the page away from the status bar, navigation bar, camera cutout and keyboard here:
+        // the WebView's own CSS safe-area values are not reliable across Android versions.
+        val root = findViewById<android.view.View>(android.R.id.content)
+        root.setBackgroundColor(Color.parseColor("#12141c"))
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val i = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            v.setPadding(i.left, i.top, i.right, i.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        applySystemBars()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applySystemBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applySystemBars()
+    }
+
+    /** A phone held sideways has little height, so hide the system bars there (swipe to peek). */
+    private fun applySystemBars() {
+        val c = resources.configuration
+        val phoneSideways = c.orientation == Configuration.ORIENTATION_LANDSCAPE && c.smallestScreenWidthDp < 600
+        val ctl = WindowCompat.getInsetsController(window, window.decorView)
+        ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (phoneSideways) ctl.hide(WindowInsetsCompat.Type.systemBars()) else ctl.show(WindowInsetsCompat.Type.systemBars())
     }
 
     override fun onWebViewCreate(webView: WebView) {
@@ -88,6 +137,15 @@ class MainActivity : TauriActivity() {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                     if (forMic) beginMic() else askProjection()
                 } else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+
+        /** true: keep the app sideways. false: follow the phone's rotation. */
+        @JavascriptInterface
+        fun setLandscape(on: Boolean) {
+            runOnUiThread {
+                requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
 

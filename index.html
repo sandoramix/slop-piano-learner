@@ -12,23 +12,57 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Piano Practice</title>
-<link rel="stylesheet" href="css/style.css?v=13">
+<link rel="stylesheet" href="css/style.css?v=15">
 </head>
-<body data-view="falling">
+<body data-view="falling" data-kb="full">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+<symbol id="i-restart" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 3.5V8h4.5"/></symbol>
+<symbol id="i-barprev" viewBox="0 0 24 24"><path d="M5 5v14M19 6l-6 6 6 6M13 6l-6 6 6 6"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-barnext" viewBox="0 0 24 24"><path d="M19 5v14M5 6l6 6-6 6M11 6l6 6-6 6"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M9 13v5M15 13v5M8 6v7h2V6M14 6v7h2V6"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+<symbol id="i-wait" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/></symbol>
+<symbol id="i-free" viewBox="0 0 24 24"><path d="M7 9c-4 0-4 6 0 6 3 0 7-6 10-6 4 0 4 6 0 6-3 0-7-6-10-6z"/></symbol>
+<symbol id="i-along" viewBox="0 0 24 24"><path d="M9 17V5l10-2v12"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></symbol>
+<symbol id="i-watch" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-falling" viewBox="0 0 24 24"><path d="M6 3v7M12 8v9M18 4v7M3 21h18"/></symbol>
+<symbol id="i-sheet" viewBox="0 0 24 24"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><circle cx="9" cy="14" r="2.3" fill="currentColor"/><path d="M11.3 14V4"/></symbol>
+<symbol id="i-both" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M6 8h12M8 14v4M12 14v4M16 14v4"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+<symbol id="i-size" viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="9" rx="1.5"/><path d="M9 12v5M15 12v5M12 2v7M9 6l3 3 3-3"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-exitfull" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
+<symbol id="i-rotate" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M5 7a8 8 0 0 1 10-3M15 1v4h-4"/></symbol>
+<symbol id="i-follow" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+</svg>
 <div id="drop">Drop MusicXML / MXL / MIDI file</div>
 <main>
-  <div class="row">
+  <div class="row" id="headRow">
     <h1>🎹 Piano Practice</h1>
     <span id="title"></span>
     <div class="spacer"></div>
-    <a id="apkLink" class="btnlink" hidden href="https://github.com/sandoramix/slop-piano-learner/releases/latest/download/piano-practice.apk" title="Android app: can listen to what other apps play, and updates itself">⬇ Android app</a>
-    <button id="settingsBtn" title="Settings: display, sound, mic, MIDI, hands, recording">⚙ Settings</button>
-    <button id="retryBtn" hidden title="Try the microphone / audio prompts again">↻ Retry</button>
-    <span id="status">Mic off</span>
+    <a id="apkLink" class="btnlink" hidden href="https://github.com/sandoramix/slop-piano-learner/releases/latest/download/piano-practice.apk" title="Android app: can listen to what other apps play, and updates itself"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Android app</a>
+  </div>
+
+  <div id="rotateHint" class="panel" hidden>
+    <svg class="ic" aria-hidden="true"><use href="#i-rotate"/></svg>
+    <span>Turn your phone sideways for a bigger view.</span>
+    <button id="rotateBtn" class="primary">Rotate</button>
+    <button id="rotateNo" aria-label="Dismiss">✕</button>
   </div>
 
   <div class="panel row" id="topPanel">
-    <button id="importBtn" class="primary">📂 Import sheet</button>
+    <button id="importBtn" class="primary" title="Import a MusicXML or MIDI file" aria-label="Import sheet"><svg class="ic" aria-hidden="true"><use href="#i-import"/></svg><span class="txt">Import sheet</span></button>
     <input type="file" id="file" accept=".mid,.midi,.mxl,.musicxml,.xml" hidden>
     <div id="songPick">
       <button id="songBtn" aria-haspopup="listbox" aria-expanded="false"><span id="songBtnText">Choose a song…</span><span class="pkCaret">▾</span></button>
@@ -38,30 +72,40 @@
       </div>
       <select id="songSel" hidden></select>
     </div>
-    <button id="delSong" title="Remove from library" hidden>🗑</button>
+    <button id="delSong" title="Remove from library" aria-label="Remove" hidden><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span class="txt">Remove</span></button>
     <div class="spacer"></div>
-    <button id="midiBtn" class="primary" title="Connect a MIDI keyboard (USB or Bluetooth)">🎹 Connect keyboard</button>
-    <button id="micBtn" class="primary">🎤 Start mic</button>
+    <button id="midiBtn" class="primary" title="Connect a MIDI keyboard (USB or Bluetooth)" aria-label="Connect keyboard"><svg class="ic" aria-hidden="true"><use href="#i-keys"/></svg><span class="txt">Connect keyboard</span></button>
+    <button id="micBtn" class="primary" title="Listen to your playing" aria-label="Start mic"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span class="txt">Start mic</span></button>
     <div class="meter" title="Mic level. Orange tick = threshold: sound must go past it to count as playing"><i id="lvl"></i><b id="gate"></b></div>
-    <span>heard: <span id="heard">–</span></span>
+    <span id="heardWrap">heard: <span id="heard">–</span></span>
+    <span id="status">Mic off</span>
+    <button id="retryBtn" title="Try the microphone / audio prompts again" aria-label="Retry" hidden><svg class="ic" aria-hidden="true"><use href="#i-restart"/></svg><span class="txt">Retry</span></button>
+    <button id="settingsBtn" title="Settings: display, sound, mic, MIDI, hands, recording" aria-label="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span class="txt">Settings</span></button>
   </div>
 
   <div class="panel row" id="transPanel">
-    <button id="playBtn" class="big primary">▶ Play</button>
-    <button id="stopBtn" class="big">⏹</button>
-    <button id="moreBtn" class="moreBtn" title="Speed, bar range, loop, hands, octave">⚙ More</button>
+    <button id="playBtn" class="big primary" title="Play / pause (Space)" aria-label="Play"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span class="txt">Play</span></button>
+    <button id="stopBtn" class="big" title="Back to the start" aria-label="Stop"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg><span class="txt">Stop</span></button>
+    <div class="navSeg" role="group" aria-label="Move through the song">
+      <button id="prevBar" title="Previous bar (Shift+←)" aria-label="Bar"><svg class="ic" aria-hidden="true"><use href="#i-barprev"/></svg><span class="txt">Bar</span></button>
+      <button id="prevStep" title="Previous note (←)" aria-label="Note"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg><span class="txt">Note</span></button>
+      <button id="nextStep" title="Next note (→)" aria-label="Note"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg><span class="txt">Note</span></button>
+      <button id="nextBar" title="Next bar (Shift+→)" aria-label="Bar"><svg class="ic" aria-hidden="true"><use href="#i-barnext"/></svg><span class="txt">Bar</span></button>
+    </div>
     <div class="seg" id="modeSeg">
-      <label title="Time stops until you play the lit keys"><input type="radio" name="mode" value="wait" checked>Wait for me</label>
-      <label title="No rhythm at all: next notes are lined up, play at your own pace"><input type="radio" name="mode" value="free">Free</label>
-      <label title="Time never stops; play in rhythm, get timing feedback"><input type="radio" name="mode" value="along">Play along</label>
-      <label title="App plays the piece for you"><input type="radio" name="mode" value="demo">Watch</label>
+      <label title="Wait for me: time stops until you play the lit keys"><input type="radio" name="mode" value="wait" checked aria-label="Wait for me"><svg class="ic" aria-hidden="true"><use href="#i-wait"/></svg><span class="txt">Wait for me</span></label>
+      <label title="Free: no rhythm at all, next notes are lined up"><input type="radio" name="mode" value="free" aria-label="Free"><svg class="ic" aria-hidden="true"><use href="#i-free"/></svg><span class="txt">Free</span></label>
+      <label title="Play along: time never stops, you get timing feedback"><input type="radio" name="mode" value="along" aria-label="Play along"><svg class="ic" aria-hidden="true"><use href="#i-along"/></svg><span class="txt">Play along</span></label>
+      <label title="Watch: the app plays the piece for you"><input type="radio" name="mode" value="demo" aria-label="Watch"><svg class="ic" aria-hidden="true"><use href="#i-watch"/></svg><span class="txt">Watch</span></label>
     </div>
-    <div class="seg" id="viewSeg" title="What to show above the keyboard">
-      <label><input type="radio" name="view" value="falling" checked>Falling</label>
-      <label><input type="radio" name="view" value="sheet">Sheet</label>
-      <label><input type="radio" name="view" value="both">Both</label>
+    <div class="seg" id="viewSeg">
+      <label title="Falling notes"><input type="radio" name="view" value="falling" checked aria-label="Falling"><svg class="ic" aria-hidden="true"><use href="#i-falling"/></svg><span class="txt">Falling</span></label>
+      <label title="Sheet music"><input type="radio" name="view" value="sheet" aria-label="Sheet"><svg class="ic" aria-hidden="true"><use href="#i-sheet"/></svg><span class="txt">Sheet</span></label>
+      <label title="Sheet music and falling notes"><input type="radio" name="view" value="both" aria-label="Both"><svg class="ic" aria-hidden="true"><use href="#i-both"/></svg><span class="txt">Both</span></label>
     </div>
-    <button id="fsBtn" title="Fullscreen (locks to landscape)"><span class="fsIcon">⛶</span><span class="fsTxt"> Fullscreen</span></button>
+    <button id="kbBtn" title="Keyboard height: full, small, mini" aria-label="Keys: full"><svg class="ic" aria-hidden="true"><use href="#i-size"/></svg><span class="txt">Keys: full</span></button>
+    <button id="moreBtn" class="moreBtn" title="Speed, bar range, loop, hands, octave" aria-label="More"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span class="txt">More</span></button>
+    <button id="fsBtn" title="Fullscreen (locks to landscape)" aria-label="Fullscreen"><svg class="ic" aria-hidden="true"><use href="#i-full"/></svg><span class="txt">Fullscreen</span></button>
     <div class="spacer"></div>
     <span id="fb"></span>
     <div id="moreCtl">
@@ -102,7 +146,10 @@
 
   <div class="panel" id="stageWrap">
     <div id="stageInner">
-      <canvas id="sheet"></canvas>
+      <div id="sheetBox">
+        <div id="sheetScroll"><canvas id="sheet" title="Tap a bar to jump there"></canvas><div id="sheetSpace"></div></div>
+        <button id="followBtn" hidden title="Scroll back to the current bar"><svg class="ic" aria-hidden="true"><use href="#i-follow"/></svg> Current bar</button>
+      </div>
       <canvas id="lane"></canvas>
       <div id="kb"></div>
     </div>
@@ -131,6 +178,8 @@
           <label title="Fit: the whole keyboard is always on screen and never moves. Zoomed: bigger keys, you scroll yourself.">Keyboard <select id="kbMode"><option value="fit">Fit screen (never moves)</option><option value="zoom">Zoomed, I scroll</option><option value="follow">Zoomed, follows notes</option></select></label>
           <label>Block labels <select id="lblMode"><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">None</option></select></label>
           <label title="Sheet view: which clef the bottom (left hand) staff uses. Auto picks treble only when the left hand stays high.">Bottom staff <select id="clefSel"><option value="auto">Auto</option><option value="R">Treble, like top</option><option value="L">Bass</option></select></label>
+          <label>Keyboard height <select id="kbSize"><option value="full">Full</option><option value="small">Small</option><option value="mini">Mini</option></select></label>
+          <label id="orientRow" hidden>Screen rotation <select id="orientSel"><option value="auto">Follow the phone</option><option value="landscape">Keep landscape</option></select></label>
           <label><input type="checkbox" id="labels" checked> Key labels</label>
           <label title="No pulsing keys, no gliding"><input type="checkbox" id="calm"> Calm mode</label>
         </fieldset>
@@ -203,7 +252,7 @@
         <fieldset class="card">
           <legend>Tips</legend>
           <p class="hint">Fingers: 1 = thumb … 5 = pinky. Taken from the file when it has fingering marks, otherwise suggested by the app (a guide, not gospel; change a track's hand under Hands if it guessed wrong).</p>
-          <p class="hint">Space = play/pause.</p>
+          <p class="hint">Space = play/pause. ← → = previous / next note, with Shift = previous / next bar. Tap a bar in the sheet to jump there.</p>
           <p class="hint">Mic tips: quiet room, mic near piano, raise sensitivity if keys don't register; use headphones with the metronome. No mic? Connect a MIDI keyboard or click on-screen keys to play.</p>
         </fieldset>
       </section>
@@ -229,25 +278,25 @@
 </dialog>
 
 
-<script src="js/util.js?v=13"></script>
-<script src="js/score.js?v=13"></script>
-<script src="js/musicxml.js?v=13"></script>
-<script src="js/midi.js?v=13"></script>
-<script src="js/state.js?v=13"></script>
-<script src="js/fingering.js?v=13"></script>
-<script src="js/audio.js?v=13"></script>
-<script src="js/keyboard.js?v=13"></script>
-<script src="js/transport.js?v=13"></script>
-<script src="js/draw.js?v=13"></script>
-<script src="js/sheet.js?v=13"></script>
-<script src="js/mobile.js?v=13"></script>
-<script src="js/mic.js?v=13"></script>
-<script src="js/midiin.js?v=13"></script>
-<script src="js/recorder.js?v=13"></script>
-<script src="js/controls.js?v=13"></script>
-<script src="js/library.js?v=13"></script>
-<script src="js/picker.js?v=13"></script>
-<script src="js/updater.js?v=13"></script>
-<script src="js/main.js?v=13"></script>
+<script src="js/util.js?v=15"></script>
+<script src="js/score.js?v=15"></script>
+<script src="js/musicxml.js?v=15"></script>
+<script src="js/midi.js?v=15"></script>
+<script src="js/state.js?v=15"></script>
+<script src="js/fingering.js?v=15"></script>
+<script src="js/audio.js?v=15"></script>
+<script src="js/keyboard.js?v=15"></script>
+<script src="js/transport.js?v=15"></script>
+<script src="js/draw.js?v=15"></script>
+<script src="js/sheet.js?v=15"></script>
+<script src="js/mobile.js?v=15"></script>
+<script src="js/mic.js?v=15"></script>
+<script src="js/midiin.js?v=15"></script>
+<script src="js/recorder.js?v=15"></script>
+<script src="js/controls.js?v=15"></script>
+<script src="js/library.js?v=15"></script>
+<script src="js/picker.js?v=15"></script>
+<script src="js/updater.js?v=15"></script>
+<script src="js/main.js?v=15"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Run after `tauri android init`: drops the audio-capture Kotlin code into the generated
 // Android project and adds the permissions / service it needs to AndroidManifest.xml.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +18,12 @@ for (const f of ['MainActivity.kt', 'AudioCaptureService.kt', 'MicCapture.kt', '
   writeFileSync(join(javaDir, f), src);
   console.log('wrote', join(javaDir, f));
 }
+
+// `tauri icon` runs before the project exists, so `android init` leaves its stock launcher icon: put ours in.
+const icons = join(root, 'src-tauri', 'icons', 'android');
+if (!existsSync(icons)) throw new Error('run `tauri icon icon/icon.json` first (missing ' + icons + ')');
+cpSync(icons, join(main, 'res'), { recursive: true });
+console.log('copied launcher icons');
 
 const manPath = join(main, 'AndroidManifest.xml');
 let man = readFileSync(manPath, 'utf8');

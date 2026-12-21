@@ -129,7 +129,7 @@ async function startMic() {
   micSrc = c.createMediaStreamSource(stream); micSrc.connect(analyser);
   sizeAnalyser();
   const sys = prefs.micId === SYSTEM_AUDIO;
-  $('micBtn').textContent = sys ? '🔊 Listening' : '🎤 Mic on'; $('micBtn').classList.add('on'); keepAwake(true);
+  setBtn('micBtn', sys ? 'volume' : 'mic', sys ? 'Listening' : 'Mic on'); $('micBtn').classList.add('on'); keepAwake(true);
   setStatus(sys ? (hasNativeAudio() ? 'Listening to phone audio…' : 'Listening to computer audio…') : 'Listening…');
   listMics();                                         // device names are only revealed once permission is granted
 }
@@ -137,7 +137,7 @@ function stopMic() {
   if (stream) { stream.getTracks().forEach(t => t.stop()); if (stream._cleanup) stream._cleanup(); }
   if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
   stream = null; analyser = null;
-  $('micBtn').textContent = '🎤 Start mic'; $('micBtn').classList.remove('on'); keepAwake(false);
+  setBtn('micBtn', 'mic', 'Start mic'); $('micBtn').classList.remove('on'); keepAwake(false);
   $('lvl').style.width = '0'; setStatus('Mic off');
 }
 async function listMics() {

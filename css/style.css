@@ -4,7 +4,7 @@
   }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui,Segoe UI,sans-serif; }
-  main { max-width:1280px; margin:0 auto; padding:14px; display:flex; flex-direction:column; gap:12px; }
+  main { max-width:1600px; margin:0 auto; padding:14px; display:flex; flex-direction:column; gap:12px; }
   h1 { font-size:20px; margin:0; }
   .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
   .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
@@ -40,15 +40,17 @@
   body { touch-action:manipulation; overscroll-behavior-y:contain; }
   #stageWrap { padding:0; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
   #stageInner { position:relative; }
-  #lane { width:100%; height:340px; display:block; }
+  #lane { width:100%; height:clamp(340px, 46vh, 640px); display:block; }
   /* sheet / falling / both */
-  #sheet { width:100%; height:230px; display:none; background:#0e1119; touch-action:manipulation; }
-  body[data-view="sheet"] #sheet, body[data-view="both"] #sheet { display:block; }
+  #sheetBox { display:none; position:sticky; left:0; width:var(--stageW, 100%); background:#0e1119; }
+  #sheetScroll { height:100%; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; }
+  #sheet { width:100%; height:100%; display:block; position:sticky; top:0; cursor:pointer; touch-action:pan-y; }
+  #followBtn { position:absolute; right:10px; bottom:8px; z-index:3; font-size:13px; padding:5px 10px; min-height:0; }
+  body[data-view="sheet"] #sheetBox, body[data-view="both"] #sheetBox { display:block; }
   body[data-view="sheet"] #lane { display:none; }
-  body[data-view="sheet"] #sheet { height:340px; }
-  body[data-view="both"] #sheet { height:210px; border-bottom:2px solid var(--line); }
-  body[data-view="both"] #lane { height:230px; }
-  #viewSeg label { padding:7px 11px; }
+  body[data-view="sheet"] #sheetBox { height:clamp(340px, 62vh, 760px); }
+  body[data-view="both"] #sheetBox { height:clamp(210px, 32vh, 420px); border-bottom:2px solid var(--line); }
+  body[data-view="both"] #lane { height:clamp(230px, 30vh, 420px); }
   body.calm .key.target { animation:none; }
   #kb { position:relative; height:130px; user-select:none; touch-action:manipulation; background:#000; }
   .key { position:absolute; top:0; cursor:pointer; --c:var(--target); }
@@ -95,6 +97,26 @@
   .card label { white-space:normal; }
   .card select { max-width:100%; }
   .moreBtn { display:none; }
+  /* icon buttons: icon + text where there is room, icon only on small screens */
+  .ic { width:1.2em; height:1.2em; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.22em; }
+  button:has(> .ic) { display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; }
+  button[hidden] { display:none !important; }
+  .seg label { justify-content:center; }
+  .seg label .ic { margin-right:6px; }
+  .navSeg { display:flex; }
+  .navSeg button { border-radius:0; margin-left:-1px; }
+  .navSeg button:first-child { border-radius:8px 0 0 8px; margin-left:0; }
+  .navSeg button:last-child { border-radius:0 8px 8px 0; }
+  /* keyboard height (the button cycles these) */
+  body[data-kb="small"] #kb { height:84px; }
+  body[data-kb="mini"] #kb { height:50px; }
+  body[data-kb="mini"] .key .lbl { font-size:9px; bottom:1px; }
+  body[data-kb="mini"] .key.target .lbl, body[data-kb="mini"] .key.on .lbl, body[data-kb="mini"] .key.ahead .lbl { font-size:11px; }
+  body[data-kb="mini"] .key.b .lbl { bottom:1px; }
+  body[data-kb="mini"] .key.heard::after { bottom:14px; }
+  #rotateHint { order:0; display:flex; align-items:center; gap:10px; border-color:var(--accent); }
+  #rotateHint[hidden] { display:none; }
+  #rotateHint span { flex:1; font-size:13px; }
   /* device pickers: long device names must not stretch the card */
   .card label:has(select) { width:100%; }
   .card label select { flex:1 1 auto; min-width:0; width:100%; text-overflow:ellipsis; }
@@ -103,7 +125,7 @@
 
   /* ---------- phones / small tablets ---------- */
   /* song picker */
-  #songPick { position:relative; min-width:230px; max-width:420px; }
+  #songPick { position:relative; min-width:230px; max-width:420px; flex:0 1 320px; }
   #songBtn { width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left; }
   #songBtnText { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .pkCaret { color:var(--dim); }
@@ -121,93 +143,99 @@
   .pkSub { color:var(--dim); font-size:12px; }
   .pkEmpty { color:var(--dim); padding:14px 10px; text-align:center; }
 
-  @media (max-width: 760px) {
-    main { padding:8px; padding-left:max(8px, env(safe-area-inset-left)); padding-right:max(8px, env(safe-area-inset-right)); gap:8px; }
-    .panel { padding:8px 10px; border-radius:10px; }
+  /* ---------- large screens: the stage (sheet, notes, keyboard) gets all the height under the controls ---------- */
+  @media (min-width:761px) and (min-height:521px) {
+    #stageWrap { height:var(--stageH, 60vh); flex:none; }
+    #stageInner { height:100%; display:flex; flex-direction:column; }
+    #lane, body[data-view] #sheetBox { flex:1 1 0; height:0; min-height:0; }
+    body[data-view="sheet"] #lane { display:none; }
+    body[data-view="falling"] #sheetBox { display:none; }
+    body[data-view="both"] #sheetBox { flex:1.2 1 0; }
+    #kb { flex:none; }
+  }
+  /* ---------- small screens (either way up): icons only ---------- */
+  @media (max-width:760px), (max-height:520px) {
+    main { padding:max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); gap:8px; }
+    .panel { padding:8px; border-radius:10px; }
+    .row { gap:6px; }
     h1 { font-size:17px; }
     #title { font-size:13px; max-width:46vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    button, select, input[type=number] { min-height:42px; }
-    button.big { flex:1; }
-    .seg { width:100%; }
-    .seg label { flex:1; text-align:center; padding:11px 2px; font-size:14px; }
+    button, select, input[type=number] { min-height:40px; }
+    button:has(> .ic) { padding:6px 0; min-width:40px; }
+    .ic { width:20px; height:20px; }
+    #topPanel .txt, #transPanel button .txt, #viewSeg .txt { display:none; }
+    /* the chosen mode keeps its name, so the icons explain themselves */
+    #modeSeg .txt { display:none; }
+    #modeSeg label:has(input:checked) .txt { display:inline; }
+    .seg label { padding:9px 10px; font-size:13px; white-space:nowrap; }
+    .seg label .ic { margin:0; }
+    #modeSeg label:has(input:checked) .ic { margin-right:6px; }
     label { white-space:normal; }
-    .row { gap:8px; }
-    #songPick { flex:1; min-width:0; }
-    #lane { height:40vh; min-height:210px; }
-    body[data-view="sheet"] #sheet { height:42vh; min-height:230px; }
-    body[data-view="both"] #sheet { height:24vh; min-height:150px; }
-    body[data-view="both"] #lane { height:26vh; min-height:130px; }
-    #viewSeg { flex:1; width:auto; }
-    #viewSeg label { padding:11px 2px; }
-    #fsBtn { white-space:nowrap; padding:7px 12px; }
-    .fsTxt { display:none; }
-    #kb { height:96px; }
-    #ov { height:46px; }
-    #handL svg, #handR svg { width:84px; height:54px; }
-    #nextTxt { font-size:15px !important; }
-    #info { font-size:12px; }
-    input[type=range] { min-width:90px; }
-    details summary { padding:6px 0; }
-    .meter { width:70px; }
-    /* play area first, extras below */
-    #topPanel { order:1; } #transPanel { order:2; } #stageWrap { order:3; } #handsPanel { order:4; }
-    #ovPanel { order:5; } #optsDet { order:6; }
-    main > details.panel:not(#optsDet), main > p.hint { order:9; }
-    #songPick { order:-1; flex:1 1 100%; }
-    #songPanel { position:fixed; left:8px; right:8px; top:60px; width:auto; max-height:calc(100vh - 76px); }
-    #songList { max-height:calc(100vh - 150px); }
-    .pkItem { padding:12px 12px; }
+    #songPick { flex:1 1 120px; min-width:0; max-width:none; }
+    #songPanel { position:fixed; left:8px; right:8px; top:56px; width:auto; max-height:calc(100dvh - 68px); }
+    #songList { max-height:calc(100dvh - 140px); }
+    .pkItem { padding:12px; }
     .pkTitle { white-space:normal; }
-    #topPanel .spacer { display:none; }
-    #topPanel button.primary { flex:1 1 calc(50% - 8px); white-space:nowrap; padding:7px 8px; }
-    #topPanel #importBtn { flex:1 1 100%; order:-2; }
-    #topPanel #midiBtn, #topPanel #micBtn { order:2; }
-    #topPanel .meter { flex:1 1 40px; order:3; }
-    #topPanel > span { order:3; font-size:13px; }
-    #delSong { order:-1; }
     .card label { flex-wrap:wrap; }
     .card input[type=range] { flex:1 1 90px; }
-    .moreBtn { display:inline-flex; align-items:center; justify-content:center; }
+    .moreBtn { display:inline-flex; }
     #moreCtl { display:none; gap:8px; }
-    .grp { flex-basis:100%; }
     #moreCtl.open { display:flex; }
+    .grp { flex-basis:100%; }
+    #topPanel .spacer, #transPanel .spacer, #heardWrap { display:none; }
+    #status:not(.err) { display:none; }
+    #topPanel .meter { width:34px; }
+    #fb { min-width:0; font-size:13px; }
+    #fb:empty { display:none; }
+    #info { font-size:12px; }
+  }
+  /* ---------- phone upright ---------- */
+  @media (max-width:760px) and (min-height:521px) {
+    #lane { height:42vh; min-height:210px; }
+    body[data-view="sheet"] #sheetBox { height:48vh; min-height:230px; }
+    body[data-view="both"] #sheetBox { height:26vh; min-height:150px; }
+    body[data-view="both"] #lane { height:24vh; min-height:130px; }
+    #kb { height:96px; }
+    body[data-kb="small"] #kb { height:66px; }
+    body[data-kb="mini"] #kb { height:44px; }
+    #ov { height:46px; }
+    #modeSeg { flex:1 1 100%; }
+    #modeSeg label { flex:1; }
+    #modeSeg label:has(input:checked) { flex:2.4; }
     #handsPanel { flex-wrap:nowrap; padding:4px 8px !important; }
     #handsMid { min-width:0 !important; }
     #handsMid .hint { display:none; }
     #handL svg, #handR svg { width:72px; height:46px; }
-    #fb { min-width:0; }
+    #nextTxt { font-size:15px !important; }
   }
-  /* phone held sideways / fullscreen: everything on one screen, stage fills what is left */
-  @media (max-height: 520px) and (orientation: landscape) {
-    main { padding:4px 8px; gap:4px; }
-    main > .row:first-child { display:none; }
-    #handsPanel, #ovPanel { display:none; }
-    .panel { padding:4px 8px; }
-    button, select, input[type=number] { min-height:34px; padding-top:3px; padding-bottom:3px; }
-    #topPanel { order:1; } #transPanel { order:2; } #stageWrap { order:3; } #optsDet { order:6; }
-    main > details.panel:not(#optsDet), main > p.hint { order:9; }
-    #topPanel > span { display:none; }
-    #topPanel .spacer { display:none; }
-    #topPanel button.primary { white-space:nowrap; padding:3px 8px; }
-    #songPick { flex:1; max-width:none; }
-    #topPanel .meter { width:70px; }
-    #transPanel .seg label { padding:5px 8px; font-size:14px; }
-    #transPanel button.big { font-size:15px; padding:4px 12px; }
-    #transPanel { gap:6px; }
-    #transPanel .spacer { display:none; }
-    #viewSeg { width:auto; flex:0 0 auto; }
-    .fsTxt { display:none; }
-    .moreBtn { display:inline-flex; align-items:center; justify-content:center; }
-    #moreCtl { display:none; gap:6px; }
-    .grp { flex-basis:auto; }
-    #moreCtl.open { display:flex; }
-    #songPanel { position:fixed; left:8px; right:8px; top:46px; width:auto; max-height:calc(100dvh - 56px); }
+  /* ---------- phone held sideways: everything on one screen, the stage takes what is left ---------- */
+  @media (max-height:520px) and (orientation:landscape) {
+    main { height:100dvh; gap:4px; padding:max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); }
+    #headRow, #handsPanel, #ovPanel, #rotateHint { display:none; }
+    #topPanel, #transPanel { gap:5px; flex:none; padding:0; border:0; background:none; }
+    button, select, input[type=number] { min-height:36px; padding-top:3px; padding-bottom:3px; }
+    .seg label { padding:7px 9px; }
+    #songPanel { top:46px; max-height:calc(100dvh - 54px); }
     #songList { max-height:calc(100dvh - 120px); }
-    #stageWrap { height:calc(100dvh - 120px); min-height:150px; display:flex; flex-direction:column; }
-    #stageInner { flex:1; min-height:0; display:flex; flex-direction:column; }
-    #lane, #sheet { flex:1 1 0; height:0 !important; min-height:50px; }
-    body[data-view="both"] #sheet { flex:1.3 1 0; }
-    #kb { flex:none; height:60px; }
+    #stageWrap { flex:1; min-height:0; border-radius:8px; }
+    #stageInner { height:100%; display:flex; flex-direction:column; }
+    #lane, body[data-view] #sheetBox { flex:1 1 0; height:0; min-height:0; }
+    body[data-view="sheet"] #lane { display:none; }
+    body[data-view="falling"] #sheetBox { display:none; }
+    body[data-view="both"] #sheetBox { flex:1.3 1 0; }
+    #kb { flex:none; height:72px; }
+    body[data-kb="small"] #kb { height:52px; }
+    body[data-kb="mini"] #kb { height:36px; }
+    body[data-kb="mini"] .key.heard::after { bottom:12px; }
+    #fb { max-width:120px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .grp { flex-basis:auto; }
+  }
+  @media (max-height:520px) and (orientation:landscape) and (max-width:700px) {
+    #topPanel, #transPanel { gap:3px; }
+    #transPanel button:has(> .ic), .navSeg button { min-width:34px; }
+    .seg label { padding:7px 6px; }
+    #modeSeg label:has(input:checked) .txt { display:none; }
+    #modeSeg label:has(input:checked) .ic { margin:0; }
   }
   /* in-app update notice (Android app) */
   #updateBar { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:50; display:flex; gap:8px; align-items:center;

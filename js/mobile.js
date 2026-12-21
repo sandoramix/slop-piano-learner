@@ -3,7 +3,7 @@
 // phone comfort: view mode (falling / sheet), still keyboard, calm mode, fullscreen, keep-awake
 // ====================================================================
 const PREF_KEY = 'pp_prefs_v1';
-const prefs = Object.assign({ view: 'falling', kb: 'fit', calm: matchMedia('(prefers-reduced-motion: reduce)').matches },
+const prefs = Object.assign({ view: 'falling', kb: 'fit', kbSize: 'full', orient: 'auto', noRotate: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches },
   (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch (e) { return {}; } })());
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
 
@@ -15,6 +15,30 @@ function applyView(v) {
 function applyKb(k) {
   prefs.kb = k; savePrefs(); $('kbMode').value = k;
   applyKbMode(); if (typeof resizeCanvases === 'function') requestAnimationFrame(resizeCanvases);
+}
+const KB_SIZES = ['full', 'small', 'mini'];
+function applyKbSize(k) {
+  if (!KB_SIZES.includes(k)) k = 'full';
+  prefs.kbSize = k; savePrefs(); document.body.dataset.kb = k; $('kbSize').value = k;
+  setBtn('kbBtn', 'size', 'Keys: ' + k);
+}
+
+// ---- landscape first: portrait works, but phones get a suggestion to turn sideways
+const phonePortrait = matchMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)');
+const nativeOrient = () => !!(window.AndroidAudio && window.AndroidAudio.setLandscape);
+function showRotateHint() { $('rotateHint').hidden = !phonePortrait.matches || prefs.noRotate; }
+function applyOrient(o) {
+  prefs.orient = o; savePrefs(); $('orientSel').value = o;
+  if (nativeOrient()) window.AndroidAudio.setLandscape(o === 'landscape');
+}
+function initOrient() {
+  $('orientRow').hidden = !nativeOrient();
+  $('orientSel').onchange = e => applyOrient(e.target.value);
+  applyOrient(prefs.orient);
+  $('rotateBtn').hidden = !nativeOrient() && !canFS;               // iPhone: nothing we can do but ask
+  $('rotateBtn').onclick = () => { if (nativeOrient()) applyOrient('landscape'); else toggleFS(); };
+  $('rotateNo').onclick = () => { prefs.noRotate = true; savePrefs(); showRotateHint(); };
+  phonePortrait.addEventListener('change', showRotateHint); showRotateHint();
 }
 function applyCalm(c) { prefs.calm = c; savePrefs(); document.body.classList.toggle('calm', c); $('calm').checked = c; }
 
@@ -34,21 +58,13 @@ async function toggleFS() {
 function onFSChange() {
   const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
   document.body.classList.toggle('fs', fs);
-  document.querySelector('#fsBtn .fsIcon').textContent = fs ? '✕' : '⛶'; document.querySelector('#fsBtn .fsTxt').textContent = fs ? ' Exit fullscreen' : ' Fullscreen';
+  setBtn('fsBtn', fs ? 'exitfull' : 'full', fs ? 'Exit fullscreen' : 'Fullscreen');
   if (!fs) { try { screen.orientation.unlock(); } catch (e) {} }
-  fitStageSoon();
+  resizeSoon();
 }
-// Phone held sideways: the stage takes exactly the screen height that is left under the controls.
-const landscapeShort = matchMedia('(max-height: 520px) and (orientation: landscape)');
-function fitStage() {
-  const w = $('stageWrap');
-  if (!landscapeShort.matches) { w.style.height = ''; resizeCanvases(); return; }
-  const top = w.getBoundingClientRect().top + scrollY;
-  w.style.height = Math.max(150, Math.floor(innerHeight - top - 6)) + 'px';
-  resizeCanvases();
-}
+// canvases follow their boxes (the layout itself is all CSS)
 let fitQ = 0;
-const fitStageSoon = () => { cancelAnimationFrame(fitQ); fitQ = requestAnimationFrame(fitStage); };
+const resizeSoon = () => { cancelAnimationFrame(fitQ); fitQ = requestAnimationFrame(resizeCanvases); };
 
 // ---- screen stays on while practising
 let wakeLock = null;
@@ -66,15 +82,18 @@ function initMobile() {
   $('kbMode').onchange = e => applyKb(e.target.value);
   $('calm').onchange = e => applyCalm(e.target.checked);
   applyView(prefs.view); applyKb(prefs.kb); applyCalm(prefs.calm);
-  if (!canFS || matchMedia('(display-mode: fullscreen)').matches) $('fsBtn').hidden = true;
+  $('kbSize').onchange = e => applyKbSize(e.target.value);
+  $('kbBtn').onclick = () => applyKbSize(KB_SIZES[(KB_SIZES.indexOf(prefs.kbSize) + 1) % KB_SIZES.length]);
+  applyKbSize(prefs.kbSize);
+  initOrient();
+  // the Android app already uses the whole screen
+  if (!canFS || nativeOrient() || matchMedia('(display-mode: fullscreen)').matches) $('fsBtn').hidden = true;
   $('fsBtn').onclick = toggleFS;
   document.addEventListener('fullscreenchange', onFSChange); document.addEventListener('webkitfullscreenchange', onFSChange);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && (running || stream)) keepAwake(true); });
   if ('ResizeObserver' in window) {                       // keep canvases sharp when layout changes (rotate, fullscreen, view switch)
-    let q = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(q); q = requestAnimationFrame(() => { fitStage(); resizeCanvases(); }); });
-    [lane, sheetCv, ov].forEach(c => ro.observe(c));
-    [$('topPanel'), $('transPanel')].forEach(c => ro.observe(c));
+    const ro = new ResizeObserver(resizeSoon);
+    [lane, sheetCv, ov, $('stageWrap'), $('topPanel'), $('transPanel')].forEach(c => ro.observe(c));
   }
-  addEventListener('resize', fitStageSoon); addEventListener('orientationchange', () => setTimeout(fitStageSoon, 250));
-  $('moreBtn').addEventListener('click', fitStageSoon); fitStageSoon();
+  addEventListener('orientationchange', () => setTimeout(resizeSoon, 250));
 }

@@ -5,7 +5,11 @@
 const lane = $('lane'), ov = $('ov'), sheetCv = $('sheet');
 let ovBase = document.createElement('canvas');
 function resizeCanvases() {
+  // large screens: from where the stage starts down to the bottom of the window (see the matching CSS)
+  const top = $('stageWrap').getBoundingClientRect().top + scrollY;
+  document.documentElement.style.setProperty('--stageH', Math.max(380, Math.floor(innerHeight - top - 14)) + 'px');
   const dpr = window.devicePixelRatio || 1;
+  $('stageInner').style.setProperty('--stageW', $('stageWrap').clientWidth + 'px');   // sheet stays screen-wide over a zoomed keyboard
   for (const c of [lane, ov, sheetCv]) { c.width = Math.round(c.clientWidth * dpr); c.height = Math.round(c.clientHeight * dpr); c._dpr = dpr; }
   ovBase.width = ov.width; ovBase.height = ov.height;
   if (score) drawOverviewBase();

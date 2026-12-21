@@ -50,7 +50,7 @@ jobs:
       - name: Stage web files and generate icons
         run: |
           node scripts/stage-web.mjs
-          npx tauri icon icon.svg
+          npx tauri icon icon/icon.json
 
       - name: Generate the Android project and add audio capture
         run: |

@@ -25,6 +25,8 @@ hosting it for other devices (e.g. your phone) put it behind TLS.
 - Modes: **Wait for me** (time stops until you play the lit keys), **Free** (no rhythm, next notes
   lined up), **Play along** (timing feedback), **Watch** (the app plays it).
 - Mic listening with chord detection (pick which microphone in Settings, or choose **Computer audio** to listen to whatever the PC plays, e.g. a Bluetooth piano, via a tab/screen share with audio; Chrome/Edge on desktop), a **MIDI keyboard** (USB or Bluetooth MIDI via Web MIDI; Chrome/Edge on desktop or Android, not iOS), or click the on-screen keys.
+- Step through by hand: previous / next note and bar buttons (← →, with Shift for bars).
+- Keyboard height Full / Small / Mini, to give the notes more room.
 - Hand and finger suggestions (from the file's fingering marks when present, otherwise computed:
   hand split per chord, reach limits, held notes, thumb-under/over).
 - Practice one hand (other hand dim / hidden / played for you), loop any bar range, change speed,
@@ -32,8 +34,8 @@ hosting it for other devices (e.g. your phone) put it behind TLS.
 - Sounds: sampled grand piano (Salamander, fetched from `tonejs.github.io` on first use), electric
   piano, organ, music box, synth.
 - Record what you play and export it as a MIDI file.
-- **Sheet view**: grand-staff notation drawn from the score (key signature, accidentals, chords, note lengths, bar numbers), shown alone or together with the falling notes. It turns pages instead of scrolling; tap a bar (while stopped) to start from there. Rests, beams and ties are not drawn.
-- **Made for phones**: the keyboard fits the screen and never moves (optional zoomed modes in Settings), Calm mode removes pulsing and gliding, a Fullscreen button (Android) locks landscape, the screen stays awake while you practise, and the layout fills the screen when held sideways. Free mode + Sheet view has nothing moving at all except page turns.
+- **Sheet view**: grand-staff notation drawn from the score (key signature, accidentals, chords, note lengths, bar numbers), shown alone or together with the falling notes. The whole piece is there as lines you can scroll at any time; it follows along until you scroll yourself ("Current bar" goes back). Tap a bar to jump there. Rests, beams and ties are not drawn.
+- **Made for phones**: the keyboard fits the screen and never moves (optional zoomed modes in Settings), Calm mode removes pulsing and gliding, a Fullscreen button (Android) locks landscape, the screen stays awake while you practise, and the layout fills the screen when held sideways (upright works too, with a suggestion to rotate), and buttons shrink to icons. Free mode + Sheet view has nothing moving at all except page turns.
 - Installable on phones (web app manifest, opens fullscreen when installed; service worker for offline use).
 
 ## Layout
@@ -97,7 +99,7 @@ by hand makes a test build: the APK is a run artifact and no release is touched.
 
 Updates: on start the app asks GitHub for the latest published release (`js/updater.js`). If its tag
 is newer than the installed version it shows an "Update" bar, downloads the APK and opens Android's
-install screen. The first time, Android asks you to allow "Install unknown apps" for the app. This
+install screen. The APK is kept (and a broken download resumes), so switching away doesn't start over. The first time, Android asks you to allow "Install unknown apps" for the app. This
 needs the repo's releases to be readable without a login (public repo) and the same signing key on
 every release. Install the first APK by hand from the release page.
 
@@ -124,7 +126,7 @@ keytool -genkeypair -keystore release.keystore -alias pianopractice -keyalg RSA 
 Keep a copy of the keystore somewhere safe: lose it and you must uninstall the app to switch keys.
 Without the secrets each build gets a random key, so uninstall the old app before installing a new one.
 
-`src-tauri/` is the Rust shell, `android-overlay/` the Kotlin that `scripts/patch-android.mjs` copies
+`icon/` holds the launcher icon layers. `src-tauri/` is the Rust shell, `android-overlay/` the Kotlin that `scripts/patch-android.mjs` copies
 into the generated project, `scripts/stage-web.mjs` copies the site into `app-dist/`.
 
 ## Keeping it out of search engines

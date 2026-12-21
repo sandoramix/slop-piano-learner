@@ -1,6 +1,6 @@
 'use strict';
 // ====================================================================
-// sheet music view: grand staff drawn on a canvas, paged (never scrolls)
+// sheet music view: the whole score as lines of grand staff, in a box you can scroll
 // Notation is derived from the score: pitch spelling from an estimated key, note shapes from
 // durations, bar lines from the measures. Rests, beams and ties are not drawn.
 // ====================================================================
@@ -143,19 +143,22 @@ function drawFClef(g, x, y, s) {
   g.beginPath(); g.arc(...P(1.95, 0.5), 0.2 * s, 0, 7); g.fill(); g.beginPath(); g.arc(...P(1.95, -0.5), 0.2 * s, 0, 7); g.fill();
 }
 
-// ---------- paging ----------
-const SH = { pagesKey: '', pages: [], hits: [] };
-function sheetPages(SD, avail, s) {
-  const key = rangeA + '|' + Math.round(avail) + '|' + s.toFixed(2) + '|' + SD.M;
-  if (SH.pagesKey === key && SH.sd === SD) return SH.pages;
-  const pages = []; let m = rangeA;
+// ---------- lines, scrolling ----------
+const sheetScroll = $('sheetScroll');
+// follow: keep the current line in view; scrolling by hand turns it off until Play, a step button or "Current bar"
+const SH = { key: '', sd: null, lines: [], hits: [], sysH: 0, space: -1, follow: true, target: null };
+function sheetLines(SD, avail, s) {
+  const key = Math.round(avail) + '|' + s.toFixed(2);
+  if (SH.key === key && SH.sd === SD) return SH.lines;
+  if (SH.sd !== SD) { SH.follow = true; sheetScroll.scrollTop = 0; }
+  const lines = []; let m = 0;
   while (m < SD.M) {
     let w = 0, e = m;
     while (e < SD.M && (e === m || w + SD.meas[e].w * s <= avail)) { w += SD.meas[e].w * s; e++; }
-    pages.push([m, e - 1, w]); m = e;
+    lines.push([m, e - 1, w]); m = e;
   }
-  SH.pagesKey = key; SH.pages = pages; SH.sd = SD;
-  return pages;
+  SH.key = key; SH.lines = lines; SH.sd = SD; SH.target = null;
+  return lines;
 }
 function sheetCursorMeasure() {
   let t;
@@ -163,6 +166,13 @@ function sheetCursorMeasure() {
   else t = Math.max(pos, startT);
   return Math.max(0, Math.min(score.measures.length - 1, lb(score.measures, t + 1e-6, byT0) - 1));
 }
+function followSheet() { SH.follow = true; SH.target = null; }
+function unfollowSheet() {
+  if (sheetScroll.scrollHeight > sheetScroll.clientHeight + 2) SH.follow = false;
+}
+['touchmove', 'wheel'].forEach(ev => sheetScroll.addEventListener(ev, unfollowSheet, { passive: true }));
+sheetScroll.addEventListener('pointerdown', e => { if (e.offsetX > sheetScroll.clientWidth) unfollowSheet(); });   // scrollbar drag
+$('followBtn').onclick = followSheet;
 
 function drawSheet() {
   if (!score || document.body.dataset.view === 'falling') return;
@@ -173,16 +183,38 @@ function drawSheet() {
   const SD = score._sheet || (score._sheet = buildSheet(score));
   const L = SD.led, padTop = 1.7, gapU = Math.max(SD.clef.L === 'R' ? 4.2 : 2.6, 1.2 + L.dnT + L.upB);   // two G clefs need more room
   const total = padTop + L.upT + 4 + gapU + 4 + L.dnB + 0.9;
-  const s = Math.max(5.5, Math.min(H / total, 12.5));
-  const yTT = (H - total * s) / 2 + (padTop + L.upT) * s, yTB = yTT + 4 * s;       // treble top / bottom line
-  const yBT = yTB + gapU * s, yBB = yBT + 4 * s;                                      // bass top / bottom line
-  const stepY = (st, step) => (st === 'R' ? yTB : yBB) - (step - STAFF[SD.clef[st]].bottom) * s / 2;
+  const s = Math.max(5.5, Math.min(H / total, W > 1000 ? 12.5 : 10));
   const k = SD.key, nAcc = Math.abs(k), x0 = 6;
   const clefW = 4.2 * s, ksW = nAcc ? nAcc * 1.05 * s + 0.5 * s : 0, startX = x0 + clefW + ksW + 0.6 * s, avail = W - startX - 8;
-  const pages = sheetPages(SD, avail, s), mi = sheetCursorMeasure();
-  const pg = pages.find(p => mi >= p[0] && mi <= p[1]) || pages[pages.length - 1];
-  if (!pg) return;
+  const lines = sheetLines(SD, avail, s), mi = sheetCursorMeasure();
+  const sysH = SH.sysH = total * s, space = Math.max(0, Math.ceil(lines.length * sysH - H));
+  if (SH.space !== space) { SH.space = space; $('sheetSpace').style.height = space + 'px'; SH.target = null; }
+  if (SH.follow) {                                        // current line near the top, with some of the previous one if there is room
+    const li = lines.findIndex(p => mi >= p[0] && mi <= p[1]);
+    const want = Math.round(Math.max(0, Math.min(space, li * sysH - Math.max(0, H - sysH) * 0.3)));
+    if (want !== SH.target) { SH.target = want; sheetScroll.scrollTo({ top: want, behavior: document.body.classList.contains('calm') ? 'auto' : 'smooth' }); }
+  }
+  if ($('followBtn').hidden !== SH.follow) $('followBtn').hidden = SH.follow;
+  const top = sheetScroll.scrollTop;
+  // what is "now"
+  const cur = new Set();
+  if (mode === 'demo' && running) { const sn = score.notes; for (let i = lb(sn, pos - score.maxD - 0.01, byT); i < sn.length && sn[i].t <= pos; i++) if (sn[i].t + sn[i].d > pos) cur.add(sn[i]); }
+  else if (ptr < endPtr && steps[ptr]) steps[ptr].notes.forEach(n => cur.add(n));
+  SH.hits = [];
+  const view = { g, SD, s, L, gapU, padTop, k, nAcc, x0, clefW, startX, avail, W, cur };
+  for (let i = Math.max(0, Math.floor(top / sysH)); i < lines.length && i * sysH - top < H; i++) {
+    const hits = [];
+    drawLine(view, lines[i], i * sysH - top, hits);
+    SH.hits[i] = hits;
+  }
+}
+
+function drawLine({ g, SD, s, L, gapU, padTop, k, nAcc, x0, clefW, startX, avail, W, cur }, pg, lineY, hits) {
+  const yTT = lineY + (padTop + L.upT) * s, yTB = yTT + 4 * s;                         // treble top / bottom line
+  const yBT = yTB + gapU * s, yBB = yBT + 4 * s;                                      // bass top / bottom line
+  const stepY = (st, step) => (st === 'R' ? yTB : yBB) - (step - STAFF[SD.clef[st]].bottom) * s / 2;
   const f = Math.min(1.35, avail / pg[2]);
+  g.globalAlpha = 1; g.lineWidth = 1;
   // staves, clefs, key signature
   g.strokeStyle = STAFF_LINE; g.fillStyle = INK; g.lineWidth = 1;
   const x1 = Math.min(W - 4, startX + pg[2] * f + 2);
@@ -197,16 +229,11 @@ function drawSheet() {
   if (nAcc) ['R', 'L'].forEach(st => {
     for (let i = 0; i < nAcc; i++) drawAcc(g, k > 0 ? '#' : 'b', x0 + clefW + (i + 0.5) * 1.05 * s, stepY(st, KS_STEPS[SD.clef[st]][k > 0 ? '#' : 'b'][i]), s * 0.8);
   });
-  // what is "now"
-  const cur = new Set();
-  if (mode === 'demo' && running) { const sn = score.notes; for (let i = lb(sn, pos - score.maxD - 0.01, byT); i < sn.length && sn[i].t <= pos; i++) if (sn[i].t + sn[i].d > pos) cur.add(sn[i]); }
-  else if (ptr < endPtr && steps[ptr]) steps[ptr].notes.forEach(n => cur.add(n));
-  // measures
-  SH.hits = []; let mx = startX;
-  g.font = Math.round(s * 0.8) + 'px system-ui'; g.textAlign = 'left'; g.textBaseline = 'bottom';
+  let mx = startX;
+  g.font = Math.max(10, Math.round(s * 0.8)) + 'px system-ui'; g.textAlign = 'left'; g.textBaseline = 'bottom';
   for (let m = pg[0]; m <= pg[1]; m++) {
     const me = SD.meas[m], mw = me.w * s * f, dimM = m < rangeA || m > rangeB;
-    SH.hits.push([mx, mx + mw, m]);
+    hits.push([mx, mx + mw, m]);
     g.globalAlpha = 1; g.fillStyle = '#6c7690'; g.fillText(String(m + 1), mx + 3, yTT - (L.upT + 0.5) * s);
     g.strokeStyle = m === SD.M - 1 ? INK : STAFF_LINE; g.lineWidth = m === SD.M - 1 ? 2 : 1;
     const bx = Math.round(mx + mw) - .5; g.beginPath(); g.moveTo(bx, yTT); g.lineTo(bx, yBB); g.stroke();
@@ -258,14 +285,11 @@ function drawSheet() {
     mx += mw;
   }
   g.globalAlpha = 1;
-  if (pg[0] > rangeA || pg[1] < SD.M - 1) {                 // page indicator
-    g.fillStyle = '#56607a'; g.font = Math.round(s * 0.75) + 'px system-ui'; g.textAlign = 'right'; g.textBaseline = 'bottom';
-    g.fillText('bars ' + (pg[0] + 1) + '–' + (pg[1] + 1) + ' / ' + SD.M, W - 6, H - 3);
-  }
 }
 sheetCv.addEventListener('click', e => {
-  if (!score || running) return;                             // taps while playing are ignored
+  if (!score || !SH.sysH) return;
   const r = sheetCv.getBoundingClientRect(), x = e.clientX - r.left;
-  const h = SH.hits.find(a => x >= a[0] && x < a[1]);
-  if (h) setRange(h[2], score.measures.length - 1);
+  const line = SH.hits[Math.floor((e.clientY - r.top + sheetScroll.scrollTop) / SH.sysH)];
+  const h = line && line.find(a => x >= a[0] && x < a[1]);
+  if (h) seekBar(h[2]);
 });

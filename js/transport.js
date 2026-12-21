@@ -55,9 +55,36 @@ function resetRange() {
   demoPtr = lb(score.notes, pos, byT); beatPtr = lb(score.beats, pos, byT);
   $('fb').textContent = '';
 }
+// ---------- manual navigation: jump to a step (note/chord) or a bar, playing or not ----------
+let seeked = false;                                  // moved by hand: timed modes get a short lead-in on Play
+const barOf = t => Math.max(0, lb(score.measures, t + 1e-6, byT0) - 1);
+function seek(i) {
+  if (endPtr <= startPtr) return;
+  ptr = Math.max(startPtr, Math.min(endPtr - 1, i));
+  score.notes.forEach(n => { n.state = 0; });
+  consumed.clear(); waiting = false; freeDone = false; seeked = !running;
+  pos = steps[ptr].t; fpos = ptr;
+  demoPtr = lb(score.notes, pos - 1e-3, byT); beatPtr = lb(score.beats, pos - 1e-3, byT);
+  $('fb').textContent = '';
+  followSheet();
+}
+function seekBar(m) {
+  if (m < rangeA || m > rangeB) setRange(0, score.measures.length - 1);
+  seek(lb(steps, score.measures[m].t0 - 1e-3, byT));
+}
+function stepBar(dir) {
+  if (endPtr <= startPtr) return;
+  const cur = barOf(steps[Math.min(ptr, endPtr - 1)].t);
+  const firstOf = m => lb(steps, score.measures[m].t0 - 1e-3, byT);
+  if (dir > 0) {
+    let i = ptr; while (i < endPtr - 1 && barOf(steps[i].t) === cur) i++;
+    seek(i);
+  } else if (ptr > firstOf(cur)) seek(firstOf(cur));              // first back to the start of this bar
+  else seek(ptr > startPtr ? firstOf(barOf(steps[ptr - 1].t)) : startPtr);
+}
 function setRunning(r) {
   running = r;
-  $('playBtn').textContent = mode === 'free' ? '↺ Restart' : r ? '⏸ Pause' : '▶ Play';
+  if (mode === 'free') setBtn('playBtn', 'restart', 'Restart'); else setBtn('playBtn', r ? 'pause' : 'play', r ? 'Pause' : 'Play');
   if (r) ctx();
   keepAwake(r);
 }
