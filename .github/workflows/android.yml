@@ -1,0 +1,102 @@
+name: Android APK
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']     # release: git tag v1.2.3 && git push origin v1.2.3
+  workflow_dispatch:                     # test build: APK as a run artifact, no release
+
+permissions:
+  contents: write   # create/publish releases
+
+env:
+  IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The release exists as a draft while building, so nobody (including the in-app updater,
+      # which only sees published releases) gets a half-finished one.
+      - name: Create draft release
+        if: env.IS_RELEASE == 'true'
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: Version from tag
+        if: env.IS_RELEASE == 'true'
+        run: node scripts/set-version.mjs "${GITHUB_REF_NAME#v}"
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-linux-android }
+
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+
+      - name: Point Tauri at the runner's NDK
+        run: echo "NDK_HOME=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}" >> "$GITHUB_ENV"
+
+      - run: npm install
+
+      - name: Stage web files and generate icons
+        run: |
+          node scripts/stage-web.mjs
+          npx tauri icon icon.svg
+
+      - name: Generate the Android project and add audio capture
+        run: |
+          npx tauri android init --ci
+          node scripts/patch-android.mjs
+
+      - name: Build APK (arm64, unsigned)
+        run: npx tauri android build --apk --target aarch64
+
+      # A stable signing key lets the phone update the app in place. Without the secrets, every
+      # build gets a throwaway key and the old app must be uninstalled first (see README).
+      - name: Sign APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            KEY_PASS="${KEY_PASS:-$KS_PASS}"
+          elif [ "$IS_RELEASE" = "true" ]; then
+            echo "::error::Releases must be signed with the real key: set the ANDROID_KEYSTORE_* secrets."; exit 1
+          else
+            echo "::warning::No ANDROID_KEYSTORE_B64 secret: signing with a throwaway key, so updating needs an uninstall first."
+            KS_PASS=throwaway-pass; KEY_PASS=throwaway-pass; KEY_ALIAS=throwaway
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Piano Practice"
+          fi
+          export KS_PASS KEY_PASS
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
+          UNSIGNED="$(find src-tauri/gen/android/app/build/outputs/apk -name '*unsigned*.apk' | head -n1)"
+          mkdir -p dist
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out dist/piano-practice.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify dist/piano-practice.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piano-practice-apk
+          path: dist/piano-practice.apk
+
+      - name: Attach APK and publish the release
+        if: env.IS_RELEASE == 'true'
+        run: |
+          gh release upload "$GITHUB_REF_NAME" dist/piano-practice.apk --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

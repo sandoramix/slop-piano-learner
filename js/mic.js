@@ -25,9 +25,70 @@ function sizeAnalyser() {
 let micSrc = null, micStarting = false;
 // effective mic delay: none when only a MIDI keyboard is used (no acoustic latency)
 const latSec = () => (!stream && typeof midiConnected === 'function' && midiConnected()) ? 0 : (+$('lat').value) / 1000;
+const SYSTEM_AUDIO = 'system-audio';
+const canShareAudio = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+// capture what the computer is playing (e.g. a Bluetooth piano routed to this PC) via screen/tab share with audio
+async function openSystemAudio() {
+  const s = await navigator.mediaDevices.getDisplayMedia({
+    video: true,                                       // browsers insist on video; dropped right away
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+  });
+  s.getVideoTracks().forEach(t => t.stop());
+  const tracks = s.getAudioTracks();
+  if (!tracks.length) { s.getTracks().forEach(t => t.stop()); throw new Error('no audio was shared (tick "Share audio" in the picker)'); }
+  return new MediaStream(tracks);
+}
+// Android app (Tauri shell): the native side records other apps' audio (AudioPlaybackCapture) and pushes 16-bit PCM here
+const hasNativeAudio = () => !!(window.AndroidAudio && window.AndroidAudio.available && window.AndroidAudio.available());
+const WORKLET_SRC = `class PcmIn extends AudioWorkletProcessor {
+  constructor() { super(); this.q = []; this.off = 0; this.n = 0;
+    this.port.onmessage = e => { this.q.push(e.data); this.n += e.data.length;
+      while (this.n > sampleRate && this.q.length > 1) { this.n -= this.q[0].length - this.off; this.q.shift(); this.off = 0; } }; }
+  process(_, outs) { const out = outs[0][0]; let i = 0;
+    while (i < out.length && this.q.length) { const b = this.q[0], k = Math.min(out.length - i, b.length - this.off);
+      out.set(b.subarray(this.off, this.off + k), i); i += k; this.off += k; this.n -= k;
+      if (this.off >= b.length) { this.q.shift(); this.off = 0; } }
+    return true; } }
+registerProcessor('pcm-in', PcmIn);`;
+let workletCtx = null;
+async function openNativeAudio() {
+  const c = ctx();
+  if (workletCtx !== c) {
+    const url = URL.createObjectURL(new Blob([WORKLET_SRC], { type: 'text/javascript' }));
+    await c.audioWorklet.addModule(url); URL.revokeObjectURL(url); workletCtx = c;
+  }
+  const node = new AudioWorkletNode(c, 'pcm-in', { numberOfInputs: 0, outputChannelCount: [1] });
+  const dest = c.createMediaStreamDestination(); node.connect(dest);
+  const out = dest.stream;
+  const cleanup = () => {
+    window.__nativeAudio = window.__nativeAudioReady = window.__nativeAudioError = window.__nativeAudioStopped = null;
+    try { node.disconnect(); } catch (e) {}
+    try { window.AndroidAudio.stop(); } catch (e) {}
+  };
+  out._cleanup = cleanup;
+  window.__nativeAudio = b64 => {
+    const bin = atob(b64), n = bin.length >> 1, f = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); f[i] = (v << 16 >> 16) / 32768; }
+    node.port.postMessage(f, [f.buffer]);
+  };
+  try {
+    await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('no answer from the Android side')), 120000);
+      window.__nativeAudioReady = () => { clearTimeout(t); res(); };
+      window.__nativeAudioError = m => { clearTimeout(t); rej(new Error(m)); };
+      window.AndroidAudio.start(c.sampleRate);
+    });
+  } catch (e) { cleanup(); throw e; }
+  window.__nativeAudioError = m => { if (stream === out) { stopMic(); setStatus('Phone audio stopped: ' + m, true); } };
+  window.__nativeAudioStopped = () => { if (stream === out) { stopMic(); setStatus('Phone audio capture stopped', true); } };
+  return out;
+}
 async function openMicStream() {
   const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const gum = a => navigator.mediaDevices.getUserMedia({ audio: a });
+  if (prefs.micId === SYSTEM_AUDIO && hasNativeAudio()) return openNativeAudio();
+  if (prefs.micId === SYSTEM_AUDIO && canShareAudio()) return openSystemAudio();
+  if (prefs.micId === SYSTEM_AUDIO) prefs.micId = '';
   if (prefs.micId) {
     try { return await gum({ ...base, deviceId: { exact: prefs.micId } }); }
     catch (e) { if (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError') throw e; }   // chosen mic is gone: use the default
@@ -44,19 +105,20 @@ async function startMic() {
   const mine = stream, track = mine.getAudioTracks()[0];
   if (track) {
     const used = track.getSettings && track.getSettings().deviceId;
-    if (used && prefs.micId && used !== prefs.micId) { prefs.micId = ''; savePrefs(); }
+    if (used && prefs.micId && prefs.micId !== SYSTEM_AUDIO && used !== prefs.micId) { prefs.micId = ''; savePrefs(); }
     track.addEventListener('ended', () => { if (stream === mine) { stopMic(); setStatus('Mic disconnected', true); } });
   }
   const c = ctx(); sr = c.sampleRate;
   analyser = c.createAnalyser();
   micSrc = c.createMediaStreamSource(stream); micSrc.connect(analyser);
   sizeAnalyser();
-  $('micBtn').textContent = '🎤 Mic on'; $('micBtn').classList.add('on'); keepAwake(true);
-  setStatus('Listening…');
+  const sys = prefs.micId === SYSTEM_AUDIO;
+  $('micBtn').textContent = sys ? '🔊 Listening' : '🎤 Mic on'; $('micBtn').classList.add('on'); keepAwake(true);
+  setStatus(sys ? (hasNativeAudio() ? 'Listening to phone audio…' : 'Listening to computer audio…') : 'Listening…');
   listMics();                                         // device names are only revealed once permission is granted
 }
 function stopMic() {
-  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (stream) { stream.getTracks().forEach(t => t.stop()); if (stream._cleanup) stream._cleanup(); }
   if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
   stream = null; analyser = null;
   $('micBtn').textContent = '🎤 Start mic'; $('micBtn').classList.remove('on'); keepAwake(false);
@@ -70,6 +132,9 @@ async function listMics() {
   sel.innerHTML = '';
   const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
   add('', 'Default microphone');
+  if (hasNativeAudio()) add(SYSTEM_AUDIO, '🔊 Phone audio (what other apps play)');
+  else if (canShareAudio()) add(SYSTEM_AUDIO, '🔊 Computer audio (share a tab or screen)');
+  else { add('', '🔊 Computer audio: desktop Chrome/Edge only'); sel.lastChild.disabled = true; }
   devs.forEach((d, i) => { if (d.deviceId && d.deviceId !== 'default') add(d.deviceId, d.label || 'Microphone ' + (i + 1)); });
   sel.value = [...sel.options].some(o => o.value === prefs.micId) ? prefs.micId : '';
 }

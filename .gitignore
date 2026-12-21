@@ -9,3 +9,11 @@ Thumbs.db
 node_modules/
 *.log
 .claude/settings.local.json
+
+# Android / Tauri build output
+app-dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/
+src-tauri/Cargo.lock
+dist/
