@@ -1,0 +1,194 @@
+// Everything remembered between visits, all in this browser's localStorage: settings, imported songs, progress.
+import { handSettings, pack, simpleScore, sliceBars, unpack, type Packed, type Score } from './score';
+import { parseMIDI } from './midi';
+import { parseMusicXML, readMXL } from './musicxml';
+import { fingerAll } from './fingering';
+import { PIECES } from './pieces';
+
+const PREF_KEY = 'pp_prefs_v1', LIB_KEY = 'pp_lib_v1', PROG_KEY = 'pp_progress_v1';
+function read<T>(key: string, empty: T): T {
+  try { return JSON.parse(localStorage.getItem(key) || 'null') ?? empty; } catch { return empty; }
+}
+function write(key: string, v: unknown): boolean {
+  try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch { return false; }
+}
+
+// ---------- settings ----------
+export interface Prefs {
+  theme: 'auto' | 'light' | 'dark';
+  view: 'falling' | 'sheet' | 'both';
+  kb: 'fit' | 'zoom' | 'follow';
+  kbSize: 'full' | 'small' | 'mini';
+  labels: 'all' | 'c' | 'none';
+  noteText: 'fing' | 'names' | 'none';
+  hands: boolean; ribbon: boolean; sheetFingers: boolean;
+  calm: boolean; clef: 'auto' | 'R' | 'L'; staff: boolean;
+  inst: string; volume: number;
+  micId: string; sens: number; lat: number; anyOct: boolean;
+  midiIn: string; midiSound: boolean;
+  orient: 'auto' | 'landscape'; noRotate: boolean;
+  goal: number;                                  // minutes a day
+}
+const DEFAULTS: Prefs = {
+  theme: 'auto', view: 'falling', kb: 'fit', kbSize: 'full', labels: 'c', noteText: 'fing',
+  hands: true, ribbon: true, sheetFingers: false,
+  calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
+  clef: 'auto', staff: true, inst: 'piano', volume: 100,
+  micId: '', sens: 60, lat: 120, anyOct: false, midiIn: 'all', midiSound: false,
+  orient: 'auto', noRotate: false, goal: 15,
+};
+export const prefs = $state<Prefs>({ ...DEFAULTS, ...read<Partial<Prefs>>(PREF_KEY, {}) });
+handSettings.staffOrder = prefs.staff;
+
+// ---------- progress ----------
+export interface Day { sec: number; notes: number }
+export interface LessonLog { stars: number; at: number; box: number; due: number }
+export interface SongLog { stars: number; best: number; speed: number; plays: number; last: number; errs: Record<string, number> }
+export interface DrillLog { n: number; ok: number; ms: number; last: number }
+export interface Progress {
+  days: Record<string, Day>; lessons: Record<string, LessonLog>; songs: Record<string, SongLog>;
+  drills: Record<string, DrillLog>; sight: { level: number; hist: { at: number; level: number; acc: number }[] };
+  done: { day: string; ids: string[] };         // today's session: finished items
+}
+const emptyProgress = (): Progress => ({ days: {}, lessons: {}, songs: {}, drills: {}, sight: { level: 1, hist: [] }, done: { day: '', ids: [] } });
+export const progress = $state<Progress>({ ...emptyProgress(), ...read<Partial<Progress>>(PROG_KEY, {}) });
+
+$effect.root(() => {
+  $effect(() => { write(PREF_KEY, $state.snapshot(prefs)); });
+  $effect(() => { write(PROG_KEY, $state.snapshot(progress)); });
+});
+
+export const dayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const daysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); };
+const today = (): Day => (progress.days[dayKey()] ??= { sec: 0, notes: 0 });
+
+/** Time counts only while something is happening: see the ticker in App.svelte. */
+export function addPractice(sec: number, notes: number) { const d = today(); d.sec += sec; d.notes += notes; }
+export const minutesOn = (key: string) => Math.floor((progress.days[key]?.sec ?? 0) / 60);
+/** Days in a row with at least two minutes. Today does not break the run until it is over. */
+export function streak(): number {
+  let n = 0, i = minutesOn(dayKey()) >= 2 ? 0 : 1;
+  while (minutesOn(daysAgo(i)) >= 2) { n++; i++; }
+  return n;
+}
+
+const DAY = 864e5, BOXES = [1, 3, 7, 16, 35, 90];  // days until a lesson comes back for review
+export function finishLesson(id: string, stars: number) {
+  const old = progress.lessons[id], now = Date.now();
+  // a good review moves it further away, a poor one brings it back tomorrow
+  const box = !old ? 0 : stars < 2 ? 0 : now >= old.due ? Math.min(BOXES.length - 1, old.box + 1) : old.box;
+  progress.lessons[id] = { stars: Math.max(stars, old?.stars ?? 0), at: now, box, due: now + BOXES[box] * DAY };
+}
+export const lessonDone = (id: string) => !!progress.lessons[id];
+
+export interface RunResult { stars: number; acc: number; speed: number; errs: Record<number, number>; whole: boolean; timed: boolean }
+export function recordRun(id: string, r: RunResult) {
+  const s = (progress.songs[id] ??= { stars: 0, best: 0, speed: 0, plays: 0, last: 0, errs: {} });
+  s.plays++; s.last = Date.now();
+  if (r.whole) {
+    if (r.stars > s.stars) s.stars = r.stars;
+    if (r.timed && r.acc >= s.best) { s.best = r.acc; s.speed = Math.max(s.speed, r.speed); }
+  }
+  // trouble per bar: fades as the bar gets clean, grows with new mistakes
+  for (const [bar, e] of Object.entries(r.errs)) {
+    const v = (s.errs[bar] ?? 0) * 0.5 + e;
+    if (v < 0.3) delete s.errs[bar]; else s.errs[bar] = +v.toFixed(2);
+  }
+}
+export function logDrill(key: string, ok: boolean, ms: number) {
+  const d = (progress.drills[key] ??= { n: 0, ok: 0, ms: 0, last: 0 });
+  // moving averages, so old mistakes stop counting once you have learned it
+  const w = Math.max(0.15, 1 / (d.n + 1));
+  d.ok = d.ok * (1 - w) + (ok ? w : 0); d.ms = d.ms * (1 - w) + Math.min(ms, 15000) * w; d.n++; d.last = Date.now();
+}
+/** Pick what is weakest or least seen, with some randomness so it does not feel like a loop. */
+export function weakest(keys: string[], not?: string): string {
+  let best = keys[0], bs = -Infinity;
+  for (const k of keys) {
+    if (k === not && keys.length > 1) continue;
+    const d = progress.drills[k];
+    const s = (d ? (1 - d.ok) * 2 + Math.min(1, d.ms / 8000) + 1 / (d.n + 1) : 1.4) + Math.random() * 1.1;
+    if (s > bs) { bs = s; best = k; }
+  }
+  return best;
+}
+export function markDone(id: string) {
+  const k = dayKey(); if (progress.done.day !== k) progress.done = { day: k, ids: [] };
+  if (!progress.done.ids.includes(id)) progress.done.ids.push(id);
+}
+export const isDone = (id: string) => progress.done.day === dayKey() && progress.done.ids.includes(id);
+
+// ---------- songs ----------
+export interface SongInfo { id: string; title: string; credit?: string; group: 'mine' | 'classics' | 'bundled'; sec: number; notes: number; level?: number }
+interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number] }
+export const songs = $state<{ index: IndexEntry[]; mine: Record<string, Packed>; error: string }>({ index: [], mine: {}, error: '' });
+songs.mine = read<Record<string, Packed>>(LIB_KEY, {});
+
+export async function loadSongIndex() {
+  try {
+    const r = await fetch('songs/index.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    songs.index = await r.json(); songs.error = '';
+  } catch { songs.error = 'The bundled songs could not be loaded. Check your connection, then reload the page.'; }
+}
+const secOf = (len?: string) => { const [m, s] = (len ?? '0:0').split(':').map(Number); return m * 60 + s; };
+export function allSongs(): SongInfo[] {
+  return [
+    ...Object.entries(songs.mine).map(([k, p]) => ({ id: 'l:' + k, title: k, group: 'mine' as const, sec: p.measures.at(-1)?.[1] ?? 0, notes: p.notes.length })),
+    ...PIECES.map(p => ({ id: 'b:' + p.title, title: p.title, credit: p.credit, group: 'classics' as const, sec: p.sec, notes: p.notes, level: p.level })),
+    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: 'bundled' as const, sec: secOf(s.len), notes: s.notes ?? 0 })),
+  ];
+}
+export async function openSong(id: string): Promise<Score> {
+  const name = id.slice(2);
+  let sc: Score;
+  if (id.startsWith('m:')) {
+    if (!songs.index.length) await loadSongIndex();
+    const e = songs.index.find(s => s.title === name);
+    if (!e) throw new Error('This song is not in the library any more.');
+    const r = await fetch('songs/' + e.file);
+    if (!r.ok) throw new Error(`Could not download ${e.file} (HTTP ${r.status}).`);
+    sc = parseMIDI(new Uint8Array(await r.arrayBuffer()));
+    if (e.bars) sc = sliceBars(sc, ...e.bars);
+    sc.title = e.title;
+  } else if (id.startsWith('b:')) {
+    const p = PIECES.find(x => x.title === name);
+    if (!p) throw new Error('This song is not in the library any more.');
+    sc = p.make();
+  } else {
+    const p = songs.mine[name];
+    if (!p) throw new Error('This song is not in this browser. Import it again.');
+    sc = unpack($state.snapshot(p) as Packed);
+  }
+  fingerAll(sc);
+  return sc;
+}
+export function saveSong(sc: Score): string {
+  songs.mine[sc.title] = pack(sc);
+  if (!write(LIB_KEY, $state.snapshot(songs.mine))) { delete songs.mine[sc.title]; throw new Error('Browser storage is full. Remove a song you no longer need, then import again.'); }
+  return 'l:' + sc.title;
+}
+export function removeSong(id: string) { delete songs.mine[id.slice(2)]; delete progress.songs[id]; write(LIB_KEY, $state.snapshot(songs.mine)); }
+export async function importFile(file: File): Promise<string> {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let sc: Score;
+  if (String.fromCharCode(...buf.subarray(0, 4)) === 'MThd') sc = parseMIDI(buf);
+  else if (buf[0] === 0x50 && buf[1] === 0x4b) sc = parseMusicXML(readMXL(buf));
+  else sc = parseMusicXML(new TextDecoder('utf-8').decode(buf));
+  if (!sc.notes.length) throw new Error('There are no notes in this file.');
+  if (!sc.title) sc.title = file.name.replace(/\.[^.]+$/, '');
+  return saveSong(sc);
+}
+export const addMelody = (title: string, notes: string) => saveSong(simpleScore(title || 'My melody', notes));
+
+// ---------- backup ----------
+export const exportBackup = () => JSON.stringify({ app: 'piano-practice', v: 1, prefs: $state.snapshot(prefs), progress: $state.snapshot(progress), songs: $state.snapshot(songs.mine) });
+export function importBackup(text: string) {
+  let b: any; try { b = JSON.parse(text); } catch { b = null; }
+  if (b?.app !== 'piano-practice' || typeof b.progress !== 'object') throw new Error('This is not a backup file from this app.');
+  Object.assign(progress, emptyProgress(), b.progress);
+  Object.assign(prefs, DEFAULTS, b.prefs, { micId: '', midiIn: 'all' });   // device ids do not carry over
+  Object.assign(songs.mine, b.songs ?? {});
+  if (!write(LIB_KEY, $state.snapshot(songs.mine))) throw new Error('Progress was restored, but browser storage is too full for all songs.');
+}
