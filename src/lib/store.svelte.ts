@@ -29,6 +29,7 @@ export interface Prefs {
   midiIn: string; midiSound: boolean;
   orient: 'auto' | 'landscape'; noRotate: boolean;
   goal: number;                                  // minutes a day
+  seen: boolean;                                 // has been past the landing page
 }
 const DEFAULTS: Prefs = {
   theme: 'dark', look: 2, view: 'falling', kb: 'fit', kbSize: 'full', labels: 'c', names: 'doremi', noteText: 'fing',
@@ -36,7 +37,7 @@ const DEFAULTS: Prefs = {
   calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   clef: 'auto', staff: true, inst: 'piano', volume: 100,
   micId: '', sens: 60, lat: 120, anyOct: false, midiIn: 'all', midiSound: false,
-  orient: 'auto', noRotate: false, goal: 15,
+  orient: 'auto', noRotate: false, goal: 15, seen: false,
 };
 const saved = read<Partial<Prefs>>(PREF_KEY, {});
 if (saved.look !== 2) { saved.look = 2; if (saved.theme === 'auto') delete saved.theme; }   // "auto" was only the old default: dark comes first now
@@ -124,15 +125,19 @@ export const isDone = (id: string) => progress.done.day === dayKey() && progress
 
 // ---------- songs ----------
 export interface SongInfo { id: string; title: string; credit?: string; group: 'mine' | 'slavic' | 'classics' | 'famous' | 'bundled'; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
-interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; level?: number; by?: string; license?: string; url?: string }
+interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; level?: number; by?: string; license?: string; url?: string; dir?: string }
 export const songs = $state<{ index: IndexEntry[]; mine: Record<string, Packed>; error: string }>({ index: [], mine: {}, error: '' });
 songs.mine = read<Record<string, Packed>>(LIB_KEY, {});
 
+/** Songs the server owner keeps outside the site: a folder mounted at songs-extra/, with its own index.json. Usually there is none. */
+async function extraSongs(): Promise<IndexEntry[]> {
+  try { const r = await fetch('songs-extra/index.json', { cache: 'no-cache' }), list = r.ok ? await r.json() : []; return Array.isArray(list) ? list.map(e => ({ ...e, dir: 'songs-extra/' })) : []; } catch { return []; }
+}
 export async function loadSongIndex() {
   try {
     const r = await fetch('songs/index.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    songs.index = await r.json(); songs.error = '';
+    songs.index = [...await r.json(), ...await extraSongs()]; songs.error = '';
   } catch { songs.error = 'The bundled songs could not be loaded. Check your connection, then reload the page.'; }
 }
 const secOf = (len?: string) => { const [m, s] = (len ?? '0:0').split(':').map(Number); return m * 60 + s; };
@@ -153,7 +158,7 @@ export async function openSong(id: string): Promise<Score> {
     if (!songs.index.length) await loadSongIndex();
     const e = songs.index.find(s => s.title === name);
     if (!e) throw new Error('This song is not in the library any more.');
-    const r = await fetch('songs/' + e.file);
+    const r = await fetch((e.dir ?? 'songs/') + e.file);
     if (!r.ok) throw new Error(`Could not download ${e.file} (HTTP ${r.status}).`);
     sc = parseMIDI(new Uint8Array(await r.arrayBuffer()));
     if (e.bars) sc = sliceBars(sc, ...e.bars);
@@ -187,6 +192,9 @@ export async function importFile(file: File): Promise<string> {
   return saveSong(sc);
 }
 export const addMelody = (title: string, notes: string) => saveSong(simpleScore(title || 'My melody', notes));
+
+/** Nothing saved yet: someone who opens the app for the first time. */
+export const isNew = () => !prefs.seen && !Object.keys(progress.days).length && !Object.keys(progress.lessons).length && !Object.keys(progress.songs).length && !Object.keys(songs.mine).length;
 
 // ---------- reset ----------
 export interface Wipe { progress: boolean; songs: boolean; prefs: boolean }

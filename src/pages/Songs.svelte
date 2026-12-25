@@ -1,15 +1,13 @@
 <script lang="ts">
   import Plus from '@lucide/svelte/icons/plus';
   import Dialog from '../ui/Dialog.svelte';
-  import Level from '../ui/Level.svelte';
-  import Row from '../ui/Row.svelte';
   import Seg from '../ui/Seg.svelte';
   import Song from '../ui/detail/Song.svelte';
   import Split from '../ui/Split.svelte';
-  import Stars from '../ui/Stars.svelte';
+  import SongRow from '../ui/SongRow.svelte';
   import { say, songTitle } from '../lib/names.svelte';
   import { go, href, route } from '../lib/router.svelte';
-  import { addMelody, allSongs, importFile, levelOf, levelWord, progress, removeSong, songInfo, songs, type SongInfo } from '../lib/store.svelte';
+  import { addMelody, allSongs, importFile, levelOf, levelWord, removeSong, songInfo, songs, type SongInfo } from '../lib/store.svelte';
   import { plural } from '../lib/util';
 
   let q = $state(''), level = $state('All'), add = $state(false), error = $state(''), melody = $state(''), name = $state('');
@@ -20,6 +18,9 @@
   }));
   const groups = $derived((['mine', 'slavic', 'classics', 'famous', 'bundled'] as const).map(g => ({ g, name: { mine: 'Yours', slavic: 'Ukrainian and Slavic', classics: 'From the course', famous: 'Famous pieces', bundled: 'More songs' }[g], list: shown.filter(s => s.group === g).sort((a, b) => (g === 'mine' ? 0 : levelOf(a) - levelOf(b))) })).filter(x => x.list.length));
   const id = $derived(songInfo(route.arg) ? route.arg : groups[0]?.list[0].id ?? 'b:Ode to Joy');
+  // next to the list, the song that plays also opens, so its hands can be watched. On a phone the list stays.
+  const single = matchMedia('(max-width: 640px), (max-width: 860px) and (min-height: 481px)');
+  const show = (id: string) => { if (!single.matches) location.replace(href('songs', id)); };
   async function open(f?: File) {
     if (!f) return; error = '';
     try { go('play', await importFile(f)); } catch (e: any) { error = `“${f.name}” could not be imported. ${e.message}`; add = true; }
@@ -36,8 +37,7 @@
   {#snippet list()}
     {#each groups as { g, name: title, list } (g)}
       <h2 class="group">{title}</h2>
-      {#each list as s (s.id)}<Row href={href('songs', s.id)} title={songTitle(s.id)} sub={s.credit} current={s.id === id}>
-        {#snippet end()}{#if progress.songs[s.id]?.stars}<Stars n={progress.songs[s.id].stars} size={14} />{:else}<Level n={levelOf(s)} />{/if}{/snippet}</Row>{/each}
+      {#each list as s (s.id)}<SongRow {s} current={s.id === id} onplay={() => show(s.id)} />{/each}
     {:else}<p class="none muted">No song matches. Try another word, or add the song yourself.</p>{/each}
   {/snippet}
   <Song {id} onremove={id.startsWith('l:') ? () => (removing = songInfo(id)!) : undefined} />

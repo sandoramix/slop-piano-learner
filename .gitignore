@@ -5,6 +5,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# songs that may not be redistributed (see README)
+public/songs-extra/
+
 # local tooling
 node_modules/
 *.log

@@ -1,6 +1,6 @@
 // Pages live in the address after "#", so the back button and bookmarks work on any static host.
 export const route = $state({ page: 'today', arg: '' });
-const PLAYING = ['play', 'lesson', 'drill'];
+const PLAYING = ['play', 'lesson', 'drill', 'welcome'];   // no list to return to
 let origin = '';                                   // the list you came from, to return to after playing
 function parse() {
   const [, page = '', ...rest] = location.hash.split('/');

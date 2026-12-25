@@ -48,4 +48,4 @@ Files marked "arranged for piano" were changed: reduced from choir or band parts
 | J. Brahms: Intermezzo, Op. 118 No. 2 | brahms-intermezzo.mid | Mutopia Project | Public domain | [link](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=535) |
 | L. van Beethoven: Moonlight Sonata, 3rd movement | moonlight-3.mid | Stewart Holmes | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) | [link](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=276) |
 
-Files in this folder that are not in the table are third-party arrangements included as examples; do not assume you may redistribute them.
+Not in the table: the Clementi sonatina (Op. 36 No. 1) and the Flohwalzer (Собачий вальс). Both pieces are in the public domain; who typeset the files is not known.

@@ -25,7 +25,7 @@
   const facts = $derived(info ? [levelWord(levelOf(info)), fmtTime(info.sec), plural(info.notes, 'note')].join(', ') : '');
 </script>
 <Detail kicker={info?.credit} title={songTitle(id)} text={facts}>
-  {#snippet piano()}{#if score}{#key score}<Preview {score} />{/key}{:else}<div class="wait">{error || 'Loading…'}</div>{/if}{/snippet}
+  {#snippet piano()}{#if score}{#key score}<Preview {score} {id} />{/key}{:else}<div class="wait">{error || 'Loading…'}</div>{/if}{/snippet}
   {#snippet actions()}<a class="btn go big" href={href('play', id)}><Play size={18} fill="currentColor" /> Practise this song</a>{#if log?.plays}<span class="row"><Stars n={log.stars} /><span class="small muted">{plural(log.plays, 'run')}{log.best ? `, best ${Math.round(log.best * 100)}%` : ''}</span></span>{/if}
     {#if onremove}<button class="plain" onclick={onremove}><Trash size={18} /> Remove</button>{/if}{/snippet}
   {#if score}<section><h2>Hand moves to learn</h2>

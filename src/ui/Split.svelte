@@ -3,12 +3,14 @@
   import type { Snippet } from 'svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Settings from '@lucide/svelte/icons/settings';
-  import { href } from '../lib/router.svelte';
+  import { href, route } from '../lib/router.svelte';
   import InputButton from './InputButton.svelte';
   interface Props { title: string; sub?: string; page: string; open: boolean; tools?: Snippet; list: Snippet; children: Snippet }
   let { title, sub = '', page, open, tools, list, children }: Props = $props();
-  let side: HTMLElement;
-  $effect(() => { void open; side.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' }); });
+  let side: HTMLElement, pane: HTMLElement, listAt = 0, was = false;
+  // something else was opened: show it from its top. On a phone, coming back finds the list where it was.
+  $effect.pre(() => { if (open && !was) listAt = scrollY; });
+  $effect(() => { void route.arg; pane.scrollTop = 0; if (open || !was) { side.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' }); if (open) scrollTo(0, 0); } else scrollTo(0, listAt); was = open; });
 </script>
 <div class={['split', { open }]}>
   <section class="list" bind:this={side} aria-label={title}>
@@ -19,7 +21,7 @@
     </header>
     {@render list()}
   </section>
-  <div class="detail">
+  <div class="detail" bind:this={pane}>
     <a class="back btn plain" href={href(page)}><ArrowLeft size={20} /> {title}</a>
     {@render children()}
   </div>

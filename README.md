@@ -26,9 +26,10 @@ For GitHub Pages, set Settings → Pages → Source to **GitHub Actions**. `.git
 
 ## What is in it
 
+- **Landing page** (`#/welcome`): what the app does, with a piano to try. Shown on the first visit; later it opens from the logo.
 - **Today**: a short daily plan: warm-up, next lesson, a review that is due, something new to read, your song. Daily goal and streak.
 - **Course**: 31 short lessons, from finding C to improvising over chords. Finished lessons come back for review after 1, 3, 7, 16, 35 and 90 days.
-- **Songs**: Ukrainian and Slavic music (Shchedryk, folk songs, Chopin, Tchaikovsky, Rachmaninoff), famous pieces from Bach to Joplin, plus your own MusicXML (`.musicxml`, `.xml`, `.mxl`) and MIDI (`.mid`).
+- **Songs**: hear any of them from the list or its page and jump anywhere in it. Ukrainian and Slavic music (Shchedryk, folk songs, Chopin, Tchaikovsky, Rachmaninoff), famous pieces from Bach to Joplin, plus your own MusicXML (`.musicxml`, `.xml`, `.mxl`) and MIDI (`.mid`).
   - Modes: *Wait for me*, *In time* (graded on notes and timing), *No rhythm*, *Listen*.
   - Falling notes, engraved sheet music with finger numbers, or both. Click any note to go there.
   - Hands on the keys with finger numbers, as a 2D drawing or shaded 3D. Before a change of position an outline shows where the hand goes, with an arrow and a label such as "Shift 4 keys right" or "Thumb under finger 3". The coloured band in the falling notes is the area the hand covers.
@@ -70,6 +71,19 @@ Drop a `.mid` file into `public/songs/` and add an entry to `public/songs/index.
 
 `credit`, `len` and `notes` are optional, and so are `level` (1-10), `set` (`slavic` or `famous`), `by`, `license` and `url`. To list one part of a file as its own song, add
 `"bars": [from, to]` (1-based, inclusive) and give each entry a different `title`.
+
+## Your own songs on the server
+
+Songs that may not be published here can live in a folder of their own on the server. Put the `.mid` files and an
+`index.json` (same format as above) in it and make it available as `songs-extra/` next to the site's `index.html`:
+
+```yaml
+volumes:
+  - ./piano-songs-private:/usr/share/nginx/html/songs-extra:ro
+```
+
+Use the web root of your own server. The songs join the list; without the folder nothing changes. Anyone who can open
+the site can download them, so keep such a site private. For local work, copy the folder to `public/songs-extra/`: git ignores it.
 
 ## Android app (hears what other apps play)
 
@@ -141,8 +155,7 @@ site must be genuinely private, add HTTP basic auth (or similar) at the web serv
 
 Most pieces are public-domain compositions, typeset by volunteers of the Mutopia Project, Wikipedia and Wikimedia
 Commons. Each keeps its own licence: see [public/songs/SOURCES.md](public/songs/SOURCES.md).
-The files not listed there are third-party arrangements of copyrighted songs, included as examples.
-Don't assume you may redistribute them.
+Songs under copyright do not belong in this repository: see *Your own songs on the server*.
 
 ## License
 

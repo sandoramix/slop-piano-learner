@@ -19,6 +19,9 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2,json,mid,glb,webmanifest}'],
         maximumFileSizeToCacheInBytes: 4e6,
+        // songs mounted next to the site: always the newest list, kept for offline use
+        globIgnores: ['**/songs-extra/**'],
+        runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.includes('/songs-extra/'), handler: 'NetworkFirst', options: { cacheName: 'songs-extra' } }],
       },
     }),
   ],

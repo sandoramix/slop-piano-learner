@@ -15,7 +15,7 @@
     const words = q.toLowerCase().split(/\s+/).filter(Boolean), fits = (s: string) => words.every(w => s.toLowerCase().includes(w));
     const acts = quick.acts().map(a => ({ ...a, kind: 'Now' }));
     const all: Item[] = [...acts,
-      ...[['today', 'Today'], ['learn', 'Course'], ['songs', 'Songs'], ['practice', 'Exercises'], ['progress', 'Progress'], ['settings', 'Settings']].map(([p, name]) => ({ id: 'p' + p, name, kind: 'Go to', run: () => go(p) }))];
+      ...[['today', 'Today'], ['learn', 'Course'], ['songs', 'Songs'], ['practice', 'Exercises'], ['progress', 'Progress'], ['settings', 'Settings'], ['welcome', 'What is this app']].map(([p, name]) => ({ id: 'p' + p, name, kind: 'Go to', run: () => go(p) }))];
     if (!words.length) return all;
     all.push(...allSongs().map(s => ({ id: s.id, name: songTitle(s.id) + (s.credit ? ` · ${s.credit}` : ''), kind: 'Song', run: () => go('play', s.id) })),
       ...LESSONS.map(l => ({ id: 'l' + l.id, name: tell(l.title), kind: 'Lesson', run: () => go('lesson', l.id) })),

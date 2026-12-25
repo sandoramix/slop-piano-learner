@@ -9,13 +9,16 @@
   import { initDevice } from './lib/device.svelte';
   import { initRouter, go, href, route } from './lib/router.svelte';
   import { player } from './lib/player.svelte';
-  import { addPractice, importFile, loadSongIndex } from './lib/store.svelte';
+  import { listen } from './lib/listen.svelte';
+  import { untrack } from 'svelte';
+  import { addPractice, importFile, isNew, loadSongIndex } from './lib/store.svelte';
   import { AUTHOR_URL, checkForUpdate, inAndroidApp, installUpdate, update } from './lib/updater.svelte';
   import InputButton from './ui/InputButton.svelte';
   import Search from '@lucide/svelte/icons/search';
   import Aurora from './ui/Aurora.svelte';
   import Quick from './ui/Quick.svelte';
   import { quick } from './lib/quick.svelte';
+  import Welcome from './pages/Welcome.svelte';
   import Today from './pages/Today.svelte';
   import Learn from './pages/Learn.svelte';
   import Lesson from './pages/Lesson.svelte';
@@ -26,11 +29,13 @@
   import Progress from './pages/Progress.svelte';
   import SettingsPage from './pages/Settings.svelte';
 
+  if (location.hash.length < 3 && isNew()) history.replaceState(null, '', href('welcome'));   // first visit
   initRouter(); initDevice(); initTyping(); void input.init(); void loadSongIndex();
   if (inAndroidApp()) setTimeout(checkForUpdate, 3000);
 
   const NAV = [['today', 'Today', CalendarDays], ['learn', 'Course', GraduationCap], ['songs', 'Songs', Music], ['practice', 'Exercises', Dumbbell], ['progress', 'Progress', ChartNoAxesColumn]] as const;
-  const immersive = $derived(route.page === 'play' || route.page === 'lesson' || route.page === 'drill');
+  $effect(() => { void route.page; untrack(() => listen.stop()); });
+  const immersive = $derived(route.page === 'welcome' || route.page === 'play' || route.page === 'lesson' || route.page === 'drill');
 
   // practice time: only while something is being played
   $effect(() => {
@@ -53,17 +58,19 @@
 <svelte:window ondragenter={e => { e.preventDefault(); over++; }} ondragleave={() => (over = Math.max(0, over - 1))} ondragover={e => e.preventDefault()} ondrop={drop} />
 
 <div class={['app', { immersive }]}>
+{#if !immersive || route.page === 'welcome'}<Aurora />{/if}
 {#if !immersive}
-  <Aurora />
   <aside>
-    <a class="brand" href={href('today')}><img src="./icon.svg" alt="" width="30" height="30"><span>Piano Practice</span></a>
+    <a class="brand" title="What is this?" href={href('welcome')}><img src="./icon.svg" alt="" width="30" height="30"><span>Piano Practice</span></a>
     <button class="find" onclick={() => (quick.open = true)} aria-label="Quick menu"><Search size={18} /><span>Search</span><kbd>Ctrl K</kbd></button>
     <nav aria-label="Main">{#each NAV as [p, name, Icon] (p)}<a href={href(p)} aria-current={route.page === p ? 'page' : undefined}><Icon size={20} /><span>{name}</span></a>{/each}</nav>
     <div class="foot"><InputButton /><a class="set" href={href('settings')} aria-current={route.page === 'settings' ? 'page' : undefined}><Settings size={20} /> Settings</a>
       <p class="by small muted">Built by <a href={AUTHOR_URL} target="_blank" rel="noopener author">sandoramix</a></p></div>
   </aside>
 {/if}
-<main>  {#if route.page === 'learn'}<Learn />
+<main>
+  {#if route.page === 'welcome'}<Welcome />
+  {:else if route.page === 'learn'}<Learn />
   {:else if route.page === 'lesson'}{#key route.arg}<Lesson id={route.arg} />{/key}
   {:else if route.page === 'songs'}<Songs />
   {:else if route.page === 'play'}{#key route.arg}<Play id={route.arg} />{/key}

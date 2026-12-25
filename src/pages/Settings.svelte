@@ -51,6 +51,7 @@
   </section></Detail>
   {:else if part === 'about'}<Detail title="About"><section class="opts">
     <p>Piano Practice was designed and built by <a href={AUTHOR_URL} target="_blank" rel="noopener author">sandoramix</a>, to get better at the piano and to share it with anyone who wants the same.</p>
+    <p><a href={href('welcome')}>What the app does</a></p>
     <p>Version {appVersion()}. Free, no account, no ads, no tracking. <a href={REPO_URL} target="_blank" rel="noopener">Source code</a></p>
     {#if inAndroidApp()}<div class="row"><button onclick={async () => { checked = 'Checking…'; checked = await checkForUpdate(); }}>Check for updates</button><span role="status">{checked}</span></div>{/if}
     {#if offerApk()}<p><a href={APK_URL}>Download the Android app</a></p>{/if}

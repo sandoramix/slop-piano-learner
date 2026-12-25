@@ -42,7 +42,7 @@ const DUST = Array.from({ length: 44 }, () => ({ x: Math.random(), y: Math.rando
 /** Purple stage light behind the notes. Each sounding key throws a beam up and a ripple out. */
 function drawLight(g: CanvasRenderingContext2D, cam: Cam, W: number, H: number) {
   const now = performance.now(), off = calm(), e = off ? 0 : energy(now), top = H * (0.4 - 0.4 * e);
-  const wash = g.createLinearGradient(0, top, 0, H); wash.addColorStop(0, 'rgb(130 60 240 / 0)'); wash.addColorStop(1, `rgb(130 60 240 / ${0.22 + 0.24 * e})`);
+  const wash = g.createLinearGradient(0, top, 0, H); wash.addColorStop(0, 'rgb(130 60 240 / 0)'); wash.addColorStop(1, `rgb(130 60 240 / ${0.12 + 0.3 * e})`);
   g.fillStyle = wash; g.fillRect(0, top, W, H - top);
   if (off) return;
   g.save(); g.globalCompositeOperation = 'lighter';
