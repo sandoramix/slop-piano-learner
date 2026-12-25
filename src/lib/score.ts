@@ -12,6 +12,7 @@ export interface Note {
   state: 0 | 1 | 2;       // 0 = to play, 1 = hit, 2 = missed
   v?: number;             // loudness in the file, 1-127
   ring?: number;          // how long it sounds with the pedal, seconds
+  hold?: number;          // how long the finger stays, when the hand must leave before the note ends (planHand)
 }
 export type TrackHand = Hand | 'split';
 export type TrackMode = 'play' | 'show' | 'hide';
@@ -60,7 +61,10 @@ export function resolveHands(sc: Score) {
     const ps = sc.notes.filter(n => n.tr === i).map(n => n.midi).sort((a, b) => a - b);
     const q = (f: number) => ps[Math.min(ps.length - 1, Math.floor(ps.length * f))];
     t.med = q(0.5);
-    if (/left|\bLH\b|bass|lower/i.test(t.name)) t.hand = 'L';
+    // LilyPond piano files name voices after their staff: up, upA, downB
+    if (/^down(?=[A-Z:]|$)/.test(t.name)) t.hand = 'L';
+    else if (/^up(?=[A-Z:]|$)/.test(t.name)) t.hand = 'R';
+    else if (/left|\bLH\b|bass|lower/i.test(t.name)) t.hand = 'L';
     else if (/right|\bRH\b|treble|upper/i.test(t.name)) t.hand = 'R';
     else {
       guessed.push(t);

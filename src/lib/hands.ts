@@ -3,7 +3,7 @@
 //
 // Positions are in white-key widths (see keyX). Left-hand maths is mirrored (u = -x), so for both
 // hands "up" means toward the little finger and finger f naturally sits at centre + (f - 3).
-import { GROUP, isBlack, keyX, lb, type Hand } from './util';
+import { GROUP, isBlack, keyX, lb, travel, type Hand } from './util';
 import type { Note, Score } from './score';
 
 export interface Tip { x: number; b: number; w: number; down: boolean } // one fingertip; b = 1 on a black key, 0 on a white; w = 1 aiming at its key, 0 relaxed
@@ -32,6 +32,17 @@ function windowOf(u: number, f: number): Win {
   return [c - OUT[f], c + OUT[f]];
 }
 
+/** When the finger leaves the key. */
+export const off = (n: Note) => n.t + (n.hold ?? n.d);
+const REACH = 9.5;                     // white keys between thumb and little finger, a tenth
+/** A chord wider than the hand is rolled: keep the largest part it can cover at once, the outer side if equal. */
+function inReach(ns: Note[], dir: number): Note[] {
+  const u = (n: Note) => keyX(n.midi) * dir, s = [...ns].sort((a, b) => u(b) - u(a)); if (u(s[0]) - u(s[s.length - 1]) <= REACH) return ns;
+  let best: Note[] = [];
+  for (const top of s) { const part = ns.filter(n => u(n) <= u(top) && u(top) - u(n) <= REACH); if (part.length > best.length) best = part; }
+  return best;
+}
+
 export function planHand(sc: Score, hand: Hand): HandPlan {
   const dir = hand === 'R' ? 1 : -1;
   const ns = sc.notes.filter(n => n.hand === hand && n.f > 0);
@@ -40,11 +51,11 @@ export function planHand(sc: Score, hand: Hand): HandPlan {
   let sounding: Note[] = [];
   for (let i = 0; i < ns.length;) {
     let j = i; while (j < ns.length && ns[j].t - ns[i].t <= GROUP) j++;
-    const notes = ns.slice(i, j), t = ns[i].t;
+    const t = ns[i].t, notes = inReach(ns.slice(i, j), dir);
     const taken = new Set(notes.map(n => n.f));
-    const held = sounding.filter(n => n.t + n.d > t + 0.08 && !taken.has(n.f));
+    const held = sounding.filter(n => off(n) > t + 0.08 && !taken.has(n.f) && notes.every(m => Math.abs(keyX(m.midi) - keyX(n.midi)) <= REACH));
     sounding = held.concat(notes);
-    groups.push({ t, end: Math.max(...notes.map(n => n.t + n.d)), notes, held });
+    groups.push({ t, end: Math.max(...notes.map(off)), notes, held });
     i = j;
   }
   // cut into positions: extend the current one as long as a single hand centre suits every note in it
@@ -90,6 +101,15 @@ export function planHand(sc: Score, hand: Hand): HandPlan {
       moves.push({ hand, seg: si, t: b.t, leave, keys, kind, from, to, hard: (Math.abs(c - prev.x) + (kind === 'under' || kind === 'over' ? 1.5 : 0)) / room });
     }
   });
+  // a key comes up when its finger sets off for the next one, so none stays down without a finger on it
+  for (let i = 1; i < frames.length; i++) {
+    const a = frames[i - 1], b = frames[i], go = b.t - travel(b.t - a.t, Math.abs(b.pose.x - a.pose.x)); if (a.seg !== b.seg) a.end = Math.min(a.end, go);
+    for (const n of [...groups[i - 1].notes, ...groups[i - 1].held]) {
+      if (groups[i].held.includes(n)) continue;
+      const up = Math.abs(b.pose.tips[n.f - 1].x - a.pose.tips[n.f - 1].x) > 0.4 ? go : b.t; // the same key again: up just before it
+      if (off(n) > up) n.hold = up - n.t;
+    }
+  }
   return { hand, frames, segs: outSegs, moves: moves.filter(m => Math.abs(m.keys) >= 1 || m.kind === 'under' || m.kind === 'over') };
 }
 /** The note of a that is nearest to group b: the one the eye should follow. */
@@ -130,12 +150,12 @@ export function poseAtTime(plan: HandPlan, t: number): Pose | null {
   if (!b) return sounding ? a.pose : { ...a.pose, tips: a.pose.tips.map(p => ({ ...p, down: false })) };
   const moving = a.seg !== b.seg, dist = Math.abs(b.pose.x - a.pose.x);
   // start travelling once the keys are released, or early enough to arrive in time
-  const need = Math.min((b.t - a.t) * 0.85, 0.14 + 0.05 * dist);
+  const need = travel(b.t - a.t, dist);
   const start = Math.max(a.t + 0.04, Math.min(Math.max(a.end, a.t), b.t - need));
   const p = ease((t - start) / Math.max(0.03, b.t - start));
   const mv = moving ? plan.moves.find(m => m.seg === b.seg) : undefined;
-  // passing the thumb: it sets off while the other fingers still play
-  const lead = mv?.kind === 'under' ? ease((t - a.t) / Math.max(0.05, (b.t - a.t) * 0.8)) : p;
+  // passing the thumb: it sets off while the other fingers still play, unless it holds a key itself
+  const lead = mv?.kind === 'under' && !a.pose.tips[0].down ? ease((t - a.t) / Math.max(0.05, (b.t - a.t) * 0.8)) : p;
   const settled = p >= 1;
   return {
     x: mix(a.pose.x, b.pose.x, p),

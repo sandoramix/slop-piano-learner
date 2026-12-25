@@ -31,7 +31,7 @@
       raf = requestAnimationFrame(tick);
       const mine = listen.key === id, on = mine && listen.on, t = mine ? Math.max(s0, listen.time(now)) : s0;
       const marks = new Map<number, Mark>(), hands: HandView[] = []; let mid = 0;
-      for (const n of notes) { if (n.t > t + 0.01) break; if (n.t >= t - d && n.t + n.d * 0.92 > t) marks.set(n.midi, { color: handColor(n.hand), label: String(n.f || ''), kind: 'target' }); }
+      for (const n of notes) { if (n.t > t + 0.01) break; if (n.t >= t - d && n.t + (n.hold ?? n.d * 0.92) > t) marks.set(n.midi, { color: handColor(n.hand), label: String(n.f || ''), kind: 'target' }); }
       for (const p of ps) {
         const pose = poseAtTime(p, t); if (!pose) continue; mid += pose.x / ps.length;
         const mv = on ? nextMove(p, t) : null, away = mv ? mv.t - t : 9;

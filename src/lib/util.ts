@@ -57,3 +57,5 @@ export const plural = (n: number, one: string, many = one + 's') => `${n} ${n ==
 /** Overtones of a lower note in the list, which a microphone hears as if they were played. */
 const OVERTONES = [12, 19, 24, 28, 31, 34, 36];
 export const dropOvertones = (notes: number[]) => notes.filter(m => !notes.some(low => OVERTONES.includes(m - low)));
+/** Seconds a hand takes to a place `dist` white keys away when the next note is `gap` seconds off: quick, and never more than half of it. */
+export const travel = (gap: number, dist: number) => Math.min(gap * 0.5, 0.14 + 0.022 * dist);

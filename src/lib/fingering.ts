@@ -43,7 +43,8 @@ function tc(e0: number, f0: number, e1: number, f1: number) {                   
 const HOLD_EPS = 0.08;                          // still sounding this long after a later onset = "held"
 // Group notes by onset. Each group also lists earlier notes (same hand) that are still sounding:
 // a held finger stays down, so it occupies that finger and limits what the hand can reach.
-function onsetLayers(notes: Note[]): Group[] {
+// With "fits", notes the hand cannot keep while it plays the next ones are let go (Note.hold): the pedal carries them.
+function onsetLayers(notes: Note[], fits?: (g: Group) => boolean): Group[] {
   const groups: Group[] = []; let cur: Group | null = null;
   for (const n of notes) {
     if (cur && n.t - cur.t0 <= GROUP) cur.nw.push(n);
@@ -53,11 +54,16 @@ function onsetLayers(notes: Note[]): Group[] {
   groups.forEach(g => {
     const fresh = new Set(g.nw.map(n => n.m0));
     g.held = sounding.filter(n => n.t + n.d > g.t0 + HOLD_EPS && !fresh.has(n.m0));
+    while (fits && g.held.length && !fits(g)) {
+      const lo = Math.min(...g.nw.map(n => n.m0)), hi = Math.max(...g.nw.map(n => n.m0)), away = (n: Note) => Math.max(n.m0 - lo, hi - n.m0);
+      const far = g.held.reduce((a, b) => (away(b) > away(a) ? b : a));
+      far.hold = g.t0 - far.t; g.held = g.held.filter(n => n !== far);
+    }
     sounding = g.held.concat(g.nw);
   });
   return groups;
 }
-function fingerOptions(g: Group, H: Hand): Layer | null {
+function fingerOptions(g: Group, H: Hand, anySpan = false): Layer | null {
   const map = new Map<number, Note[]>();
   g.held.concat(g.nw).forEach(n => { if (!map.has(n.m0)) map.set(n.m0, []); map.get(n.m0)!.push(n); });
   const ps = [...map.keys()].sort((a, b) => (H === 'R' ? a - b : b - a));
@@ -74,7 +80,7 @@ function fingerOptions(g: Group, H: Hand): Layer | null {
   };
   rec(0, 0, []);
   // hard physical limit: each finger pair can only reach so many semitones
-  let use = combos.filter(c => c.every((f, i) => i === 0 || e[i] - e[i - 1] <= MAXREACH[f - c[i - 1]]));
+  let use = anySpan ? combos : combos.filter(c => c.every((f, i) => i === 0 || e[i] - e[i - 1] <= MAXREACH[f - c[i - 1]]));
   const fx = use.filter(c => c.every((f, i) => !fixed[i] || fixed[i] === f));
   if (fx.length) use = fx;
   if (!use.length) return null;
@@ -100,7 +106,7 @@ function fingerTrans(Lp: Layer, p: FState, Lc: Layer, s: FState) {
   return cons + (tc(Lp.e[a0], p.fingers[a0], Lc.e[b0], s.fingers[b0]) + tc(Lp.e[a1], p.fingers[a1], Lc.e[b1], s.fingers[b1])) / 2;
 }
 function fingerHand(H: Hand, notes: Note[]) {
-  let L: Layer[] = [];
+  let L: Layer[] = []; const doubled: [Note[], Note[]][] = [];
   const flush = () => {
     if (!L.length) return;
     L[0].states.forEach(s => { s.best = s.cost; s.back = -1; });
@@ -118,8 +124,20 @@ function fingerHand(H: Hand, notes: Note[]) {
     }
     L = [];
   };
-  onsetLayers(notes).forEach(g => { const o = fingerOptions(g, H); if (!o) flush(); else L.push(o); });
+  onsetLayers(notes, g => !!fingerOptions(g, H)).forEach(g => {
+    // too wide to strike at once: rolled from one end to the other, so any stretch between fingers will do.
+    // More than five keys: a finger takes two neighbours, numbered below.
+    const spare: Note[] = []; let nw = g.nw;
+    for (;;) {
+      const ps = [...new Set(nw.map(n => n.m0))].sort((a, b) => a - b); if (ps.length <= 5) break;
+      let k = 1; for (let i = 2; i < ps.length; i++) if (ps[i] - ps[i - 1] < ps[k] - ps[k - 1]) k = i;
+      spare.push(...nw.filter(n => n.m0 === ps[k])); nw = nw.filter(n => n.m0 !== ps[k]);
+    }
+    const o = fingerOptions({ ...g, nw }, H) ?? fingerOptions({ ...g, nw, held: [] }, H, true); if (o) L.push(o);
+    if (spare.length) doubled.push([spare, nw]);
+  });
   flush();
+  for (const [spare, nw] of doubled) for (const n of spare) n.f = nw.reduce((a, b) => (Math.abs(b.m0 - n.m0) < Math.abs(a.m0 - n.m0) ? b : a)).f;
 }
 
 // Single-track piano files: decide, chord by chord, which notes go to which hand.
@@ -174,7 +192,7 @@ function assignHands(notes: Note[]) {
 }
 /** Give every note a hand and a finger. */
 export function fingerAll(sc: Score) {
-  sc.notes.forEach(n => { n.f = 0; n.hand = ''; });
+  sc.notes.forEach(n => { n.f = 0; n.hand = ''; n.hold = undefined; });
   const split: Note[] = [];
   sc.notes.forEach(n => { const h = sc.tracks[n.tr].hand; if (h === 'split') split.push(n); else n.hand = h ?? 'R'; });
   assignHands(split);
