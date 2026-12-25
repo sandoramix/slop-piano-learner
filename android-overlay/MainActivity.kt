@@ -28,7 +28,7 @@ class MainActivity : TauriActivity() {
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         when {
-            !ok -> fail("microphone permission denied. Tap Retry, or allow it in Settings → Apps → Piano Practice → Permissions")
+            !ok -> fail("microphone permission denied. Tap Retry, or allow it in Settings → Apps → Klaviatura → Permissions")
             pendingMic -> beginMic()
             else -> askProjection()
         }

@@ -81,7 +81,7 @@ jobs:
             echo "::warning::No ANDROID_KEYSTORE_B64 secret: signing with a throwaway key, so updating needs an uninstall first."
             KS_PASS=throwaway-pass; KEY_PASS=throwaway-pass; KEY_ALIAS=throwaway
             keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
-              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Piano Practice"
+              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Klaviatura"
           fi
           export KS_PASS KEY_PASS
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
@@ -89,16 +89,18 @@ jobs:
           mkdir -p dist
           "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out dist/piano-practice.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify dist/piano-practice.apk
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out dist/klaviatura.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify dist/klaviatura.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: piano-practice-apk
-          path: dist/piano-practice.apk
+          name: klaviatura-apk
+          path: dist/klaviatura.apk
 
       - name: Attach APK and publish the release
         if: env.IS_RELEASE == 'true'
         run: |
-          gh release upload "$GITHUB_REF_NAME" dist/piano-practice.apk --clobber
+          # up to v0.3 the app was called Piano Practice and looks for this name: its Update button installs Klaviatura
+          cp dist/klaviatura.apk dist/piano-practice.apk
+          gh release upload "$GITHUB_REF_NAME" dist/klaviatura.apk dist/piano-practice.apk --clobber
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest

@@ -22,7 +22,7 @@
 </script>
 <div class="app">
   <aside>
-    <a class="brand" title="What is this?" href={href('welcome')}><img src={asset('icon.svg')} alt="" width="30" height="30"><span>Piano Practice</span></a>
+    <a class="brand" title="What is this?" href={href('welcome')}><img src={asset('icon.svg')} alt="" width="30" height="30"><span>Klaviatura</span></a>
     <button class="find" onclick={() => (quick.open = true)} aria-label="Quick menu"><Search size={18} /><span>Search</span><kbd>Ctrl K</kbd></button>
     <nav aria-label="Main">{#each NAV as [p, name, Icon] (p)}<a href={href(p)} aria-current={at === p ? 'page' : undefined}><Icon size={20} /><span>{name}</span></a>{/each}</nav>
     <div class="foot"><InputButton /><a class="set" href={href('settings')} aria-current={at === 'settings' ? 'page' : undefined}><Settings size={20} /> Settings</a>

@@ -1,6 +1,6 @@
 {
-  "name": "Piano Practice",
-  "short_name": "Piano",
+  "name": "Klaviatura",
+  "short_name": "Klaviatura",
   "description": "Free piano lessons, songs and practice tools that listen to you play",
   "start_url": "./",
   "scope": "./",

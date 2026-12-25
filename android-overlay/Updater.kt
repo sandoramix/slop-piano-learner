@@ -90,7 +90,7 @@ class Updater(private val act: Activity, private val emit: (String) -> Unit) {
     private fun openInstaller(file: File) {
         act.runOnUiThread {
             if (Build.VERSION.SDK_INT >= 26 && !act.packageManager.canRequestPackageInstalls()) {
-                error("allow \"Install unknown apps\" for Piano Practice, then tap Install")
+                error("allow \"Install unknown apps\" for Klaviatura, then tap Install")
                 act.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${act.packageName}"))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

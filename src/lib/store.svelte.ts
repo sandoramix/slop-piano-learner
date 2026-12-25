@@ -248,10 +248,11 @@ export function resetSaves(w: Wipe) {
 }
 
 // ---------- backup ----------
-export const exportBackup = () => JSON.stringify({ app: 'piano-practice', v: 1, prefs: $state.snapshot(prefs), progress: $state.snapshot(progress), songs: $state.snapshot(songs.mine) });
+export const exportBackup = () => JSON.stringify({ app: 'klaviatura', v: 1, prefs: $state.snapshot(prefs), progress: $state.snapshot(progress), songs: $state.snapshot(songs.mine) });
 export function importBackup(text: string) {
   let b: any; try { b = JSON.parse(text); } catch { b = null; }
-  if (b?.app !== 'piano-practice' || typeof b.progress !== 'object') throw new Error('This is not a backup file from this app.');
+  if (!['klaviatura', 'piano-practice'].includes(b?.app) ||   // the app's name until v0.3
+      typeof b.progress !== 'object') throw new Error('This is not a backup file from this app.');
   Object.assign(progress, emptyProgress(), b.progress);
   Object.assign(prefs, DEFAULTS, b.prefs, { micId: '', midiIn: 'all' });   // device ids do not carry over
   Object.assign(songs.mine, b.songs ?? {});

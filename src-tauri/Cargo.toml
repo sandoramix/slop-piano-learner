@@ -1,11 +1,11 @@
 [package]
-name = "piano-practice"
+name = "klaviatura"
 version = "0.1.0"
-description = "Piano Practice"
+description = "Klaviatura"
 edition = "2021"
 
 [lib]
-name = "piano_practice_lib"
+name = "klaviatura_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

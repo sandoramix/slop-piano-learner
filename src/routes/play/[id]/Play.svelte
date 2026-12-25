@@ -8,8 +8,8 @@
   let state = $state<'loading' | 'ready' | string>('loading');
   $effect(() => {
     const want = id; let gone = false; state = 'loading';
-    openSong(want).then(sc => { if (gone) return; player.load(sc, want); player.setMode('wait'); state = 'ready'; document.title = songTitle(want) + ' · Piano Practice'; }, e => { if (!gone) state = e.message; });
-    return () => { gone = true; player.unload(); document.title = 'Piano Practice'; };
+    openSong(want).then(sc => { if (gone) return; player.load(sc, want); player.setMode('wait'); state = 'ready'; document.title = songTitle(want) + ' · Klaviatura'; }, e => { if (!gone) state = e.message; });
+    return () => { gone = true; player.unload(); document.title = 'Klaviatura'; };
   });
 </script>
 {#if state === 'ready'}

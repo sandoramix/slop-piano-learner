@@ -1,4 +1,4 @@
-# Piano Practice
+# Klaviatura
 
 Learn and practise piano in the browser. Free, no account, no ads, nothing leaves your device.
 Built by [sandoramix](https://github.com/sandoramix).
@@ -120,7 +120,7 @@ use https. It must also be reachable without a password. Set the repository vari
 
 Release: `git tag v1.2.3 && git push origin v1.2.3`. The **Android APK** workflow
 (`.github/workflows/android.yml`) creates a draft release, builds and signs the APK with the version
-from the tag, attaches `piano-practice.apk`, then publishes the release. If the build fails, the
+from the tag, attaches `klaviatura.apk`, then publishes the release. If the build fails, the
 draft stays; delete it (or fix and re-run the workflow) before reusing the tag. Running the workflow
 by hand makes a test build: the APK is a run artifact and no release is touched.
 
@@ -129,6 +129,10 @@ is newer than the installed version it shows an "Update" bar, downloads the APK 
 install screen. The APK is kept (and a broken download resumes), so switching away doesn't start over. The first time, Android asks you to allow "Install unknown apps" for the app. This
 needs the repo's releases to be readable without a login (public repo) and the same signing key on
 every release. Install the first APK by hand from the release page.
+
+Until v0.3 the app was called Piano Practice (`dev.sandoramix.pianopractice`). Klaviatura has its own app id
+(`dev.sandoramix.klaviatura`), so Android installs it next to the old app and progress does not move by itself.
+Releases also carry the APK as `piano-practice.apk`, so the Update button of the old app leads to the new one.
 
 In the app: Settings → Your piano → Microphone → Input → **Phone audio**, then Start listening. Allow the microphone
 and the screen-capture prompt; pick **Entire screen** if asked. Capture is audio only, and a

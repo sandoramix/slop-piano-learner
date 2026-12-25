@@ -81,7 +81,7 @@ class AudioCaptureService : Service() {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Listening to phone audio", NotificationManager.IMPORTANCE_LOW))
         val icon = if (applicationInfo.icon != 0) applicationInfo.icon else android.R.drawable.ic_media_play
         val n = Notification.Builder(this, CHANNEL)
-            .setContentTitle("Piano Practice")
+            .setContentTitle("Klaviatura")
             .setContentText("Listening to phone audio")
             .setSmallIcon(icon)
             .setOngoing(true)

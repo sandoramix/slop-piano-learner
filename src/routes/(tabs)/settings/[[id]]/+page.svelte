@@ -19,7 +19,7 @@
   const part = $derived(PARTS.find(p => p[0] === arg)?.[0] ?? 'piano');
   let file: HTMLInputElement, note = $state(''), bad = $state(false), checked = $state('');
   function save() {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = `piano-practice-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' })); a.download = `klaviatura-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
   async function restore(f?: File) { if (!f) return; try { importBackup(await f.text()); bad = false; note = 'Backup restored.'; } catch (e: any) { bad = true; note = e.message; } }
 </script>
@@ -52,7 +52,7 @@
     <Reset onsave={save} />
   </section></Detail>
   {:else if part === 'about'}<Detail title="About"><section class="opts">
-    <p>Piano Practice was designed and built by <a href={AUTHOR_URL} target="_blank" rel="noopener author">sandoramix</a>, to get better at the piano and to share it with anyone who wants the same.</p>
+    <p>Klaviatura was designed and built by <a href={AUTHOR_URL} target="_blank" rel="noopener author">sandoramix</a>, to get better at the piano and to share it with anyone who wants the same.</p>
     <p><a href={href('welcome')}>What the app does</a></p>
     <p>Version {appVersion()}. Free, no account, no ads, no tracking. <a href={REPO_URL} target="_blank" rel="noopener">Source code</a></p>
     {#if inAndroidApp()}<div class="row"><button onclick={async () => { checked = 'Checking…'; checked = await checkForUpdate(); }}>Check for updates</button><span role="status">{checked}</span></div>{/if}

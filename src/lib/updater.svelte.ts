@@ -1,5 +1,5 @@
 // Android app only: look at the latest GitHub release and offer to install it.
-const REPO = 'sandoramix/slop-piano-learner', APK = 'piano-practice.apk';
+const REPO = __REPO__, APK = 'klaviatura.apk';
 export const APK_URL = `https://github.com/${REPO}/releases/latest/download/${APK}`;
 export const AUTHOR_URL = 'https://github.com/sandoramix';
 export const REPO_URL = `https://github.com/${REPO}`;

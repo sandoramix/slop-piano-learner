@@ -34,7 +34,7 @@
 </script>
 
 <div class="page">
-  <header><a class="brand" href={href('welcome')}><img src={asset('icon.svg')} alt="" width="30" height="30"> Piano Practice</a><a class="btn" href={href('today')}>Open the app</a></header>
+  <header><a class="brand" href={href('welcome')}><img src={asset('icon.svg')} alt="" width="30" height="30"> Klaviatura</a><a class="btn" href={href('today')}>Open the app</a></header>
 
   <section class="hero">
     <h1>Learn piano by playing it</h1>
