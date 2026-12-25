@@ -1,7 +1,7 @@
 // Turns a score into printed-looking notation with VexFlow. MIDI has no note values, so lengths are
 // rounded to sixteenths (or eighth triplets), rests filled in and held notes given a voice of their own.
 import {
-  Accidental, Beam, Dot, Formatter, Fraction, FretHandFinger, GhostNote, Modifier, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Stem, Tuplet, Voice,
+  Accidental, Beam, Dot, Formatter, Fraction, GhostNote, Renderer, Stave, StaveConnector, StaveNote, StaveTie, Stem, Tuplet, Voice,
   type StemmableNote,
 } from 'vexflow/bravura';
 import type { Note, Score } from './score';
@@ -105,31 +105,30 @@ const at2 = (n: Note, tk: (t: number) => number) => tk(n.t + n.d);
 
 // ---------- drawing ----------
 export interface Opts { fingers: boolean; clef: 'auto' | 'R' | 'L'; color: string; staves?: Hand[] }
+/** Vertical plan of one line of music, in staff units: first staff line, distance between the staves, full height. */
+export interface Layout { top: number; gap: number; height: number }
 export interface Placed { heads: Map<Note, SVGElement[]>; bars: [number, number, number][]; xOf: Map<Note, number> }   // bars: x0, x1, index
+const STEP = 11;                                                         // finger numbers of a chord are stacked this far apart
+/** Top and bottom of some notes, stems included. */
+function span(sns: StaveNote[]): [number, number] {
+  let a = Infinity, z = -Infinity;
+  for (const s of sns) { const ys = s.getYs(); a = Math.min(a, ...ys.map(y => y - 5)); z = Math.max(z, ...ys.map(y => y + 5)); if (s.hasStem()) { const t = s.getStemExtents().topY; a = Math.min(a, t); z = Math.max(z, t); } }
+  return [a, z];
+}
 export class Engraver {
   readonly bars: BarPlan[]; readonly key: number; readonly staves: Hand[]; readonly clefs: Record<Hand, 'treble' | 'bass'>;
-  readonly top: number; readonly gap: number; readonly height: number;     // in staff units (10 px between lines at scale 1)
-  private widths: number[] = [];
+  private sizes: { w: number; reach: Record<Hand, [number, number]> }[] = [];     // reach: how far notes, stems and finger numbers go above and below the staff
   constructor(readonly sc: Score, readonly o: Opts) {
     this.key = sc.key ?? estimateKey(sc); this.bars = planBars(sc);
     this.staves = o.staves ?? (['R', 'L'] as Hand[]).filter(h => sc.notes.some(n => n.hand === h));
     if (!this.staves.length) this.staves = ['R'];
     const low = sc.notes.filter(n => n.hand === 'L').map(n => n.m0).sort((a, b) => a - b), med = low[low.length >> 1] ?? 48;
     this.clefs = { R: 'treble', L: o.clef === 'R' || (o.clef === 'auto' && low.length > 0 && low[0] >= 53 && med >= 60) ? 'treble' : 'bass' };
-    const room = (h: Hand, up: boolean) => {                              // ledger-line space above / below a staff
-      const [b, t] = this.clefs[h] === 'treble' ? [30, 38] : [18, 26]; let d = 0;
-      sc.notes.forEach(n => { if (n.hand === h) { const s = spell(n.m0, this.key).step; d = Math.max(d, up ? s - t : b - s); } });
-      return Math.min(60, Math.max(0, d * 5)) + (o.fingers ? 14 : 0);
-    };
-    const a = this.staves[0], z = this.staves[this.staves.length - 1];
-    this.top = 34 + room(a, true); this.gap = this.staves.length > 1 ? 40 + Math.max(34, 16 + room(a, false) + room(z, true)) : 0;
-    this.height = this.top + this.gap + 40 + 26 + room(z, false);
-  }
-  private build(i: number) {
-    const bp = this.bars[i], name = KEY_NAMES[this.key + 7], num = Math.max(1, Math.round(bp.ticks / 3)), heads: { note: Note; sn: StaveNote; i: number }[] = [];
+  }  private build(i: number) {
+    const bp = this.bars[i], name = KEY_NAMES[this.key + 7], num = Math.max(1, Math.round(bp.ticks / 3)), heads: { note: Note; sn: StaveNote; i: number }[] = [], marks: { hand: Hand; notes: Note[]; sns: StaveNote[] }[] = [];
     const ties: StaveTie[] = [], beams: Beam[] = [], tuplets: Tuplet[] = [], byStaff = {} as Record<Hand, Voice[]>;
     for (const h of this.staves) {
-      const two = bp.voices[h].length > 1, clef = this.clefs[h];
+      const two = bp.voices[h].length > 1, clef = this.clefs[h], at = new Map<number, { hand: Hand; notes: Note[]; sns: StaveNote[] }>();
       const vs = bp.voices[h].map((items, vi) => {
         const whole = !vi && items.every(x => !x.notes), tick: StemmableNote[] = []; let prev: StaveNote | null = null;
         const stem = two ? ((vi === 0) === (h === 'R') ? Stem.UP : Stem.DOWN) : 0;
@@ -143,22 +142,43 @@ export class Engraver {
           const seen = new Set<number>(), ns = it.notes.slice().sort((x, y) => x.m0 - y.m0).filter(n => !seen.has(n.m0) && seen.add(n.m0));
           const sn: StaveNote = new StaveNote({ keys: ns.map(n => spell(n.m0, this.key).key), duration: it.dur, dots: it.dot ? 1 : 0, clef, ...(stem ? { stemDirection: stem } : { autoStem: true }) });
           if (it.dot) Dot.buildAndAttach([sn], { all: true });
-          if (this.o.fingers && !it.tie) ns.forEach((n, k) => { if (n.f) sn.addModifier(new FretHandFinger(String(n.f)).setPosition(ns.length > 1 ? Modifier.Position.LEFT : h === 'R' ? Modifier.Position.ABOVE : Modifier.Position.BELOW), k); });
+          if (this.o.fingers && !it.tie) { const e = at.get(it.at) ?? { hand: h, notes: [], sns: [] }; e.notes.push(...ns.filter(n => n.f)); e.sns.push(sn); at.set(it.at, e); }
           if (it.tie && prev) { const idx = ns.map((_, k) => k); ties.push(new StaveTie({ firstNote: prev, lastNote: sn, firstIndexes: idx, lastIndexes: idx })); }
           ns.forEach((note, k) => heads.push({ note, sn, i: k })); prev = sn; tick.push(sn);
         }
-        items.forEach((it, k) => { if (it.trip && k + 2 < items.length && it.at % Q === 0) tuplets.push(new Tuplet(tick.slice(k, k + 3), { numNotes: 3, notesOccupied: 2 })); });
+        items.forEach((it, k) => { if (it.trip && k + 2 < items.length && it.at % Q === 0) tuplets.push(new Tuplet(tick.slice(k, k + 3), { numNotes: 3, notesOccupied: 2, location: this.o.fingers && h === 'R' ? -1 : 1 })); });
         const v = new Voice({ numBeats: num, beatValue: 16 }).setMode(Voice.Mode.SOFT).addTickables(tick);
         const comp = bp.ts[1] === 8 && bp.ts[0] % 3 === 0;
         beams.push(...Beam.generateBeams(tick.filter(t => t instanceof StaveNote), { groups: [comp ? new Fraction(3, 8) : new Fraction(1, 4)], ...(stem ? { stemDirection: stem } : {}) }));
         return v;
       });
-      Accidental.applyAccidentals(vs, name); byStaff[h] = vs;
+      Accidental.applyAccidentals(vs, name); byStaff[h] = vs; marks.push(...at.values());
     }
     const f = new Formatter(); this.staves.forEach(h => f.joinVoices(byStaff[h]));
-    return { f, byStaff, all: this.staves.flatMap(h => byStaff[h]), heads, ties, beams, tuplets };
+    return { f, byStaff, all: this.staves.flatMap(h => byStaff[h]), heads, marks, ties, beams, tuplets };
   }
-  width(i: number) { return (this.widths[i] ??= Math.max(70, this.build(i).f.preCalculateMinTotalWidth(this.build(i).all) * 1.25 + 34)); }
+  private size(i: number) {
+    if (this.sizes[i]) return this.sizes[i];
+    const b = this.build(i), w = Math.max(70, b.f.preCalculateMinTotalWidth(b.all) * 1.25 + 34), reach = {} as Record<Hand, [number, number]>;
+    b.f.format(b.all, w); const st = new Stave(0, 0, w + 60), y0 = st.getYForLine(0), y1 = st.getYForLine(4);
+    b.all.forEach(v => v.getTickables().forEach(t => t.setStave(st))); b.beams.forEach(x => x.postFormat());
+    for (const h of this.staves) {
+      let up = 0, down = 0; const see = (a: number, z: number) => { up = Math.max(up, y0 - a); down = Math.max(down, z - y1); };
+      b.byStaff[h].forEach(v => v.getTickables().forEach(t => { if (t instanceof StaveNote && !t.isRest()) see(...span([t])); }));
+      if (b.tuplets.length) { if (this.o.fingers && h === 'R') down += 18; else up += 18; }
+      b.marks.forEach(m => { if (m.hand === h && m.notes.length) { const [a, z] = span(m.sns), n = new Set(m.notes.map(x => x.m0)).size * STEP + 4; if (h === 'R') see(Math.min(a, y0) - n, z); else see(a, Math.max(z, y1) + n); } });
+      reach[h] = [up, down];
+    }
+    return (this.sizes[i] = { w, reach });
+  }
+  width(i: number) { return this.size(i).w; }
+  /** Room this line needs, measured from its own notes. */
+  layout([a, b]: [number, number]): Layout {
+    const max = (h: Hand, k: 0 | 1) => { let m = 0; for (let i = a; i <= b; i++) m = Math.max(m, this.size(i).reach[h][k]); return m; };
+    const first = this.staves[0], last = this.staves[this.staves.length - 1], top = 6 + Math.max(20, max(first, 0));
+    const gap = this.staves.length > 1 ? 40 + Math.max(38, max(first, 1) + max(last, 0) + 8) : 0;
+    return { top, gap, height: top + gap + 40 + 6 + Math.max(10, max(last, 1)) };
+  }
   private head(first: boolean) { return 48 + Math.abs(this.key) * 11 + (first ? 28 : 0); }
   /** Break the piece into lines that fit `avail` staff units. */
   lines(avail: number): [number, number][] {
@@ -170,9 +190,9 @@ export class Engraver {
     }
     return out;
   }
-  draw(el: HTMLDivElement, [a, b]: [number, number], widthPx: number, scale: number): Placed {
+  draw(el: HTMLDivElement, [a, b]: [number, number], widthPx: number, scale: number, lay: Layout, heightPx: number): Placed {
     el.replaceChildren();
-    const r = new Renderer(el, Renderer.Backends.SVG); r.resize(widthPx, this.height * scale);
+    const r = new Renderer(el, Renderer.Backends.SVG); r.resize(widthPx, heightPx); const top = lay.top;
     const g = r.getContext(); g.scale(scale, scale); g.setFillStyle(this.o.color); g.setStrokeStyle(this.o.color);
     const total = widthPx / scale - 12, head = this.head(a === 0), idx = Array.from({ length: b - a + 1 }, (_, k) => a + k);
     const sum = idx.reduce((s, i) => s + this.width(i), 0), room = total - head, k = b === this.bars.length - 1 ? Math.min(room / sum, 1.5) : room / sum;   // a short last line is not stretched
@@ -180,7 +200,7 @@ export class Engraver {
     for (const i of idx) {
       const w = this.width(i) * k + (i === a ? head : 0), bp = this.bars[i], built = this.build(i);
       const staves = this.staves.map((h, si) => {
-        const s = new Stave(x, this.top + si * this.gap - 40, w);          // VexFlow leaves 40 units above the first line
+        const s = new Stave(x, top + si * lay.gap - 40, w);          // VexFlow leaves 40 units above the first line
         if (i === a) { s.addClef(this.clefs[h]); if (this.key) s.addKeySignature(KEY_NAMES[this.key + 7]); }
         if (i === 0) s.addTimeSignature(`${bp.ts[0]}/${bp.ts[1]}`);
         if (i === this.bars.length - 1) s.setEndBarType(3);
@@ -194,7 +214,14 @@ export class Engraver {
       built.f.format(built.all, Math.max(20, x + w - start - 16));
       this.staves.forEach((h, si) => built.byStaff[h].forEach(v => v.draw(g, staves[si])));
       [...built.beams, ...built.ties, ...built.tuplets].forEach(e => e.setContext(g).draw());
-      g.save(); g.setFont('Academico', 9); g.fillText(String(i + 1), x + (i === a ? 0 : 3), this.top - 7); g.restore();
+      for (const m of built.marks) {                                     // finger numbers: outside the notes, above the right hand and below the left
+        const seen = new Set<number>(), ns = m.notes.filter(n => !seen.has(n.m0) && seen.add(n.m0)).sort((p, q) => (m.hand === 'R' ? p.m0 - q.m0 : q.m0 - p.m0)); if (!ns.length) continue;
+        const [hi, lo] = span(m.sns), st = staves[this.staves.indexOf(m.hand)], cx = m.sns[0].getAbsoluteX() + 6;
+        g.save(); g.setFont('Onest Variable', 10, 650);
+        ns.forEach((n, k) => { const t = String(n.f); g.fillText(t, cx - g.measureText(t).width / 2, m.hand === 'R' ? Math.min(hi, st.getYForLine(0)) - 5 - k * STEP : Math.max(lo, st.getYForLine(4)) + 13 + k * STEP); });
+        g.restore();
+      }
+      g.save(); g.setFont('Academico', 9); g.fillText(String(i + 1), x + (i === a ? 0 : 3), top - 7); g.restore();
       for (const { note, sn, i: hi } of built.heads) {
         const e = sn.noteHeads[hi]?.getSVGElement?.(); if (e) { const l = out.heads.get(note) ?? []; l.push(e as SVGElement); out.heads.set(note, l); }
         if (!out.xOf.has(note)) out.xOf.set(note, (sn.getAbsoluteX() + 6) * scale);

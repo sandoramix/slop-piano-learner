@@ -45,10 +45,10 @@
   });
 </script>
 
-<div class={['lacquer', { withHands }]} style:max-height="{(withHands ? 9.4 : 5) * wide / cam.n}px"><Piano bind:this={cv} bind:width={wide} /></div>
+<div class={['lacquer', { withHands }]} style:max-height="{(withHands ? 5.5 : 5) * wide / cam.n}px"><Piano bind:this={cv} bind:width={wide} /></div>
 
 <style>
   div { width: 100%; height: clamp(120px, 20vh, 180px); }
-  .withHands { height: clamp(210px, 45vh, 400px); }
-  @media (max-height: 480px) { div { height: 130px; } .withHands { height: 190px; } }
+  .withHands { height: clamp(150px, 29vh, 260px); }
+  @media (max-height: 480px) { div { height: 104px; } .withHands { height: 140px; } }
 </style>

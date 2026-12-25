@@ -80,3 +80,4 @@ input[type=checkbox]:checked { background: var(--ok); } input[type=checkbox]:che
   button:active:not(:disabled), .btn:active { translate: 0 1px; }
   .fade { animation: fade .22s ease-out; } @keyframes fade { from { opacity: 0; } }
 }
+kbd { font-family: 'Onest Variable', system-ui, sans-serif; font-size: .75rem; line-height: 1.6; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; white-space: nowrap; }

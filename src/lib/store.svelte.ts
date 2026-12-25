@@ -22,7 +22,7 @@ export interface Prefs {
   labels: 'all' | 'c' | 'none';
   names: 'doremi' | 'cyr' | 'letters';           // see names.svelte.ts
   noteText: 'fing' | 'names' | 'none';
-  hands: boolean; handStyle: '2d' | '3d'; ribbon: boolean; sheetFingers: boolean;
+  hands: boolean; handStyle: '2d' | '3d'; ribbon: boolean; sheetNums: boolean;
   calm: boolean; clef: 'auto' | 'R' | 'L'; staff: boolean;
   inst: string; volume: number;
   micId: string; sens: number; lat: number; anyOct: boolean;
@@ -32,7 +32,7 @@ export interface Prefs {
 }
 const DEFAULTS: Prefs = {
   theme: 'auto', view: 'falling', kb: 'fit', kbSize: 'full', labels: 'c', names: 'doremi', noteText: 'fing',
-  hands: true, handStyle: '2d', ribbon: true, sheetFingers: false,
+  hands: true, handStyle: '2d', ribbon: true, sheetNums: true,
   calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   clef: 'auto', staff: true, inst: 'piano', volume: 100,
   micId: '', sens: 60, lat: 120, anyOct: false, midiIn: 'all', midiSound: false,
@@ -121,8 +121,8 @@ export function markDone(id: string) {
 export const isDone = (id: string) => progress.done.day === dayKey() && progress.done.ids.includes(id);
 
 // ---------- songs ----------
-export interface SongInfo { id: string; title: string; credit?: string; group: 'mine' | 'classics' | 'bundled'; sec: number; notes: number; level?: number }
-interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number] }
+export interface SongInfo { id: string; title: string; credit?: string; group: 'mine' | 'slavic' | 'classics' | 'famous' | 'bundled'; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
+interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; level?: number; by?: string; license?: string; url?: string }
 export const songs = $state<{ index: IndexEntry[]; mine: Record<string, Packed>; error: string }>({ index: [], mine: {}, error: '' });
 songs.mine = read<Record<string, Packed>>(LIB_KEY, {});
 
@@ -138,7 +138,7 @@ export function allSongs(): SongInfo[] {
   return [
     ...Object.entries(songs.mine).map(([k, p]) => ({ id: 'l:' + k, title: k, group: 'mine' as const, sec: p.measures.at(-1)?.[1] ?? 0, notes: p.notes.length })),
     ...PIECES.map(p => ({ id: 'b:' + p.title, title: p.title, credit: p.credit, group: 'classics' as const, sec: p.sec, notes: p.notes, level: p.level })),
-    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: 'bundled' as const, sec: secOf(s.len), notes: s.notes ?? 0 })),
+    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: s.set ?? ('bundled' as const), sec: secOf(s.len), notes: s.notes ?? 0, level: s.level, by: s.by, license: s.license, url: s.url })),
   ];
 }
 export const songInfo = (id: string) => allSongs().find(s => s.id === id);

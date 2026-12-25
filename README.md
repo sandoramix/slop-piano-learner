@@ -28,9 +28,9 @@ For GitHub Pages, set Settings → Pages → Source to **GitHub Actions**. `.git
 
 - **Today**: a short daily plan: warm-up, next lesson, a review that is due, something new to read, your song. Daily goal and streak.
 - **Course**: 31 short lessons, from finding C to improvising over chords. Finished lessons come back for review after 1, 3, 7, 16, 35 and 90 days.
-- **Songs**: public-domain classics and bundled files, plus your own MusicXML (`.musicxml`, `.xml`, `.mxl`) and MIDI (`.mid`).
+- **Songs**: Ukrainian and Slavic music (Shchedryk, folk songs, Chopin, Tchaikovsky, Rachmaninoff), famous pieces from Bach to Joplin, plus your own MusicXML (`.musicxml`, `.xml`, `.mxl`) and MIDI (`.mid`).
   - Modes: *Wait for me*, *In time* (graded on notes and timing), *No rhythm*, *Listen*.
-  - Falling notes, engraved sheet music, or both.
+  - Falling notes, engraved sheet music with finger numbers, or both. Click any note to go there.
   - Hands on the keys with finger numbers, as a 2D drawing or shaded 3D. Before a change of position an outline shows where the hand goes, with an arrow and a label such as "Shift 4 keys right" or "Thumb under finger 3". The coloured band in the falling notes is the area the hand covers.
   - *Moves* lists the hand shifts of a piece, hardest first. Pick one to loop it slowly.
   - One hand at a time, any range of bars, loop with rising tempo, trouble bars marked, three arrangement levels, octave shift, metronome.
@@ -39,7 +39,9 @@ For GitHub Pages, set Settings → Pages → Source to **GitHub Actions**. `.git
 - Notes are called Do Re Mi, До Ре Мі or C D E: Settings → Display → Note names.
 - Works offline once loaded, installs on phones, light and dark theme, backup to a file.
 
-Keys: Space plays and pauses, ← → step through notes, with Shift through bars. The letters A to K
+Keys while practising: Space plays and pauses, ← → step through notes (with Shift through bars), ↓ plays the next
+notes, Enter loops the bar, Backspace starts over, 1 2 3 choose left, both or right hand, 4 5 6 the view, - and +
+the speed. **Ctrl+K** or / opens the quick menu: every action, song, lesson and exercise in one search box. The letters A to K
 (and W E T Y U) play the piano; `,` and `.` change the octave.
 
 ## Layout
@@ -66,7 +68,7 @@ Drop a `.mid` file into `public/songs/` and add an entry to `public/songs/index.
 { "title": "My Song", "file": "my-song.mid", "credit": "Arranged by Someone", "len": "2:30", "notes": 900 }
 ```
 
-`credit`, `len` and `notes` are optional. To list one part of a file as its own song, add
+`credit`, `len` and `notes` are optional, and so are `level` (1-10), `set` (`slavic` or `famous`), `by`, `license` and `url`. To list one part of a file as its own song, add
 `"bars": [from, to]` (1-based, inclusive) and give each entry a different `title`.
 
 ## Android app (hears what other apps play)
@@ -137,7 +139,9 @@ site must be genuinely private, add HTTP basic auth (or similar) at the web serv
 
 ## About the bundled MIDI files
 
-The files in `public/songs/` are third-party arrangements of copyrighted songs, included as examples.
+Most pieces are public-domain compositions, typeset by volunteers of the Mutopia Project, Wikipedia and Wikimedia
+Commons. Each keeps its own licence: see [public/songs/SOURCES.md](public/songs/SOURCES.md).
+The files not listed there are third-party arrangements of copyrighted songs, included as examples.
 Don't assume you may redistribute them.
 
 ## License

@@ -45,7 +45,7 @@ export class Keys3D {
     const floor = new Mesh(new PlaneGeometry(4, 1), new ShadowMaterial({ opacity: 0.28 })); floor.rotation.x = -Math.PI / 2; floor.position.set(1, -0.03, 0.5); floor.receiveShadow = true; this.scene.add(floor);
     this.inkMesh.rotation.x = -Math.PI / 2; this.inkTex.colorSpace = SRGBColorSpace; this.scene.add(this.inkMesh);
     this.scene.add(new HemisphereLight('#ffffff', '#8a8078', 1.5));
-    this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 1024); this.sun.shadow.radius = 5; this.sun.shadow.blurSamples = 12; this.sun.shadow.bias = -0.0004;
+    this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 1024); this.sun.shadow.radius = 5; this.sun.shadow.blurSamples = 12; this.sun.shadow.bias = -0.002;
     this.scene.add(this.sun, this.sun.target);
     loadModels().then(m => { if (!this.gone) for (const h of ['L', 'R'] as Hand[]) { this.solid.set(h, this.actor(m[h], h, 'solid')); this.flat.set(h, this.actor(m[h], h, 'flat')); this.ghost.set(h, this.actor(m[h], h, 'ghost')); } }, e => console.warn('Hand models could not be loaded', e));
   }
@@ -90,8 +90,8 @@ export class Keys3D {
     const dt = Math.min(0.1, (s.now - this.last) / 1000); this.last = s.now;
     const size = this.gl.getSize(SIZE); const dpr = Math.min(2, devicePixelRatio || 1);
     if (size.x !== W || size.y !== H || this.gl.getPixelRatio() !== dpr) { this.gl.setPixelRatio(dpr); this.gl.setSize(W, H, false); }
-    // keep room below for the hands: when space is short, the far end of the keys is cut off, as under a fallboard
-    const ppm = W / (s.cam.n * KEY), top = clamp((H * (withHands ? 0.6 : 1)) / ppm, withHands ? 0.08 : 0.04, DEPTH + 0.001);
+    // room below for the fingers, or for the whole hand (palm); when space is short, the far end of the keys is cut off, as under a fallboard
+    const ppm = W / (s.cam.n * KEY), top = clamp((H * (withHands ? (s.palm ? 0.6 : 0.87) : 1)) / ppm, withHands ? 0.08 : 0.04, DEPTH + 0.001);
     this.view = { W, H, ppm, top, x0: s.cam.x0 * KEY };    const c = this.cam, half = W / ppm / 2, mid = this.view.x0 + half, dir = UP;
     c.left = -half; c.right = half; c.top = 0; c.bottom = -H / ppm;
     c.position.copy(new Vector3(mid, 0, 0)).add(new Vector3(0, 1, -top));
@@ -150,7 +150,7 @@ export class Keys3D {
     }
     if (!withHands) return;
     for (const h of s.hands) { const a = (s.flat ? this.flat : this.solid).get(h.hand); if (a?.group.visible) this.badges(g, h, a.rig, w); }
-    for (const h of s.hands) if (h.next && !h.dim) this.arrow(g, h, W);
+    for (const h of s.hands) if (h.next && !h.dim && (Math.abs(h.next.move.keys) > 1 || h.next.move.kind !== 'shift')) this.arrow(g, h, W);   // for one key the outline says enough
   }
   private badges(g: CanvasRenderingContext2D, h: HandView, rig: HandRig, w: number) {
     const r = clamp(w * 0.27, 7, 13);

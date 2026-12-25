@@ -15,8 +15,11 @@ export function parseMIDI(u8: Uint8Array): Score {
     if (!tr.notes.length || tr.channel === 9) return;
     const idx = tracks.length;
     tracks.push({ name: (tr.name || '').replace(/\0/g, '').trim() || 'Track ' + (i + 1) });
+    const pedal = (tr.controlChanges[64] ?? []).map(c => ({ t: c.time, down: c.value >= 0.5 }));
+    const vel = new Set(tr.notes.map(n => n.velocity)).size > 1;                 // one loudness for everything says nothing
+    const ring = (end: number) => { let down = false; for (const p of pedal) { if (p.t <= end) down = p.down; else if (down && !p.down) return p.t; } return end; };
     tr.notes.forEach(n => {
-      notes.push({ midi: n.midi, t: n.time, d: Math.max(0.06, n.duration), tr: idx });
+      notes.push({ midi: n.midi, t: n.time, d: Math.max(0.06, n.duration), tr: idx, v: vel ? Math.round(n.velocity * 127) : undefined, ring: pedal.length ? Math.max(0.06, ring(n.time + n.duration) - n.time) : undefined });
       endTick = Math.max(endTick, n.ticks + n.durationTicks);
     });
   });

@@ -5,16 +5,16 @@
   import { pianoTouch } from './touch';
 
   let { width = $bindable(900) }: { width?: number } = $props();
-  let gl = $state<HTMLCanvasElement>(), over: HTMLCanvasElement, k3: Keys3D | null = null, solid = $state(true), last: { s: KeysScene; hands: boolean } | null = null;
+  let gl = $state<HTMLCanvasElement>(), over: HTMLCanvasElement, k3: Keys3D | null = null, solid = $state(true), crop = $state(false), last: { s: KeysScene; hands: boolean } | null = null;
   $effect(() => {
     let off = false; const cv = gl; if (!cv) return;
     import('../lib/draw/keys3d').then(m => { if (off) return; try { k3 = new m.Keys3D(cv, over); } catch (e) { console.warn('No 3D here, using the flat keyboard', e); solid = false; } }, () => { solid = false; });
     return () => { off = true; k3?.dispose(); k3 = null; };
   });
-  export function draw(s: KeysScene, hands: boolean) { last = { s, hands }; if (k3) k3.draw(s, hands); else if (!solid) drawKeys(over, { ...s, hands: [] }, false); }
+  export function draw(s: KeysScene, hands: boolean) { last = { s, hands }; crop = hands && !s.palm; if (k3) k3.draw(s, hands); else if (!solid) drawKeys(over, { ...s, hands: [] }, false); }
   const hit = (x: number, y: number) => (k3 ? k3.keyAt(x, y) : last ? keyAt(over, last.s.cam, false, x, y) : null);
 </script>
-<div class="piano">
+<div class={["piano", { crop }]}>
   {#if solid}<canvas bind:this={gl}></canvas>{/if}
   <canvas class="over" bind:this={over} bind:clientWidth={width} use:pianoTouch={hit} aria-label="Piano keyboard. Click keys, or use the letter keys A to K."></canvas>
   <i></i>
@@ -22,5 +22,6 @@
 <style>
   .piano { position: relative; width: 100%; height: 100%; overflow: hidden; }
   i { position: absolute; inset: 0 0 auto; height: 22px; pointer-events: none; background: linear-gradient(#0c0c0e 0 5px, rgb(0 0 0 / .5) 5px, rgb(0 0 0 / .12) 60%, transparent); } i::before { content: ''; position: absolute; inset: 4px 0 auto; height: 1px; background: rgb(255 255 255 / .22); }
+  .crop canvas { mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }   /* the hand fades out below the fingers */
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .over { touch-action: none; }
 </style>

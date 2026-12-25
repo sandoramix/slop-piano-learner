@@ -1,6 +1,6 @@
 // The practice engine: position in the piece, waiting / timing / grading, loops. Drawing reads the plain
 // fields every frame; the page reads the $state ones, which change only when there is something to show.
-import { click, ctx, tone } from './audio';
+import { click, ctx, tone, touch } from './audio';
 import { fingerAll } from './fingering';
 import { planHand, type HandPlan } from './hands';
 import { input, type Source } from './input.svelte';
@@ -95,7 +95,12 @@ class Player {
     if (this.handPick !== 'both' && n.hand !== this.handPick) return this.otherPick;
     return tm;
   }
-  setHands(pick: Hand | 'both', other = this.otherPick) { this.handPick = pick; this.otherPick = other; this.setRunning(false); this.refresh(); }
+  setHands(pick: Hand | 'both', other = this.otherPick) { this.keepPlace(() => { this.handPick = pick; this.otherPick = other; this.setRunning(false); this.refresh(); }); }
+  /** Change something without losing the place in the music. */
+  private keepPlace(change: () => void) {
+    const s = this.ptr > this.startPtr && this.ptr < this.endPtr ? this.steps[this.ptr] : null, go = this.running && this.mode === 'wait';
+    change(); if (s) this.seek(lb(this.steps, s.t - 1e-3, byT)); if (go && this.mode === 'wait') this.setRunning(true);
+  }
   setLevel(l: Level) {
     if (!this.full) return;
     this.setRunning(false);
@@ -141,7 +146,7 @@ class Player {
     this.ptr = lb(this.steps, this.startT - 1e-3, byT); this.endPtr = lb(this.steps, this.endT - 1e-3, byT);
     this.startPtr = this.ptr; this.fpos = this.ptr; this.freeDone = false; this.seeked = false;
     const perBar = sc.beats.filter(b => b.t >= this.startT - 1e-3 && b.t < this.startT + (sc.measures[this.rangeA].t1 - this.startT) - 1e-3).length;
-    this.lead = this.mode === 'along' || this.mode === 'demo' ? clamp(this.beatLen() * clamp(perBar, 2, 4), 1.2, 5) : 1;
+    this.lead = this.mode === 'along' || this.mode === 'demo' ? clamp(this.beatLen() * clamp(perBar, 2, 4), 1.2, 5) : 0.45;
     this.toPos(this.startT - this.lead); this.countIn = 0; this.sync();
   }
   private toPos(t: number) {
@@ -161,9 +166,18 @@ class Player {
     this.toPos(this.steps[this.ptr].t); this.fpos = this.ptr; this.sync();
   }
   private firstOf(m: number) { return lb(this.steps, this.score!.measures[m].t0 - 1e-3, byT); }
+  seekNote(n: Note) {
+    if (n.t < this.startT - 1e-3 || n.t >= this.endT - 1e-3) this.setRange(0, this.score!.measures.length - 1);
+    const i = this.steps.findIndex(s => s.notes.includes(n)); if (i >= 0) { this.seek(i); if (!this.running) this.hearNext(); }
+  }
   seekBar(m: number) {
     if (m < this.rangeA || m > this.rangeB) this.setRange(0, this.score!.measures.length - 1);
     this.seek(this.firstOf(m));
+  }
+  /** One press: repeat the bar you are in (or the chosen bars); again: carry on from here with the whole piece. */
+  loopHere() {
+    if (this.loop) { const b = this.bar; this.loop = false; if (!this.wholeRange) { this.setRange(0, this.score!.measures.length - 1); this.seek(this.firstOf(b)); } return; }
+    const go = this.running && this.mode === 'wait'; this.loop = true; if (this.wholeRange) this.setRange(this.bar, this.bar); if (go) this.setRunning(true);
   }
   stepBar(dir: 1 | -1) {
     if (this.endPtr <= this.startPtr) return;
@@ -174,7 +188,7 @@ class Player {
   }
 
   // ---------- transport ----------
-  setMode(m: Mode) { this.setRunning(false); this.mode = m; this.result = null; if (this.score) this.reset(); }
+  setMode(m: Mode) { this.keepPlace(() => { this.setRunning(false); this.mode = m; this.result = null; if (this.score) this.reset(); }); }
   toggle() {
     if (!this.score) return;
     if (this.mode === 'free') { this.restart(); return; }
@@ -188,7 +202,7 @@ class Player {
   }
   restart() { this.setRunning(false); this.result = null; this.reset(); }
   setRunning(r: boolean) { this.running = r; if (r) ctx(); input.deaf = r && this.mode === 'demo'; }
-  hearNext() { this.steps[this.ptr]?.notes.forEach(n => tone(n.midi, 0.9)); }
+  hearNext() { this.steps[this.ptr]?.notes.forEach(n => tone(n.midi, 0.9, touch(n))); }
 
   private finish() {
     const total = this.endPtr - this.startPtr, timed = this.mode === 'along';
@@ -276,7 +290,7 @@ class Player {
     while (this.demoPtr < sc.notes.length && sc.notes[this.demoPtr].t <= horizon) {
       const n = sc.notes[this.demoPtr++], rl = this.role(n);
       if (n.t < this.startT - 1e-3 || n.t >= this.endT - 1e-3) continue;
-      if ((this.mode === 'demo' && rl !== 'hide') || rl === 'backing') tone(n.midi, clamp(n.d / this.speed, 0.2, 4), 80, after(n.t));
+      if ((this.mode === 'demo' && rl !== 'hide') || rl === 'backing') tone(n.midi, clamp((n.ring ?? n.d) / this.speed, 0.2, 6), touch(n), after(n.t));
     }
     this.pos = np;
     if (this.mode === 'demo') {

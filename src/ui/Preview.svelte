@@ -20,7 +20,7 @@
   const plans = $derived((['L', 'R'] as Hand[]).filter(h => score.notes.some(n => n.hand === h)).map(h => planHand(score, h)) as HandPlan[]);
   const range = $derived((wide < 560 ? phoneRange : fitRange)(Math.min(...clip.map(n => n.midi)), Math.max(...clip.map(n => n.midi)))), cam = $derived(camFor(...range));
   function stop() { stopPhrase(); playing = false; }
-  function toggle() { if (playing) { stop(); return; } t0 = performance.now() + 50; playPhrase(clip.map(n => ({ midi: n.midi, t: n.t - start, d: n.d }))); playing = true; }
+  function toggle() { if (playing) { stop(); return; } t0 = performance.now() + 50; playPhrase(clip.map(n => ({ midi: n.midi, t: n.t - start, d: n.d, v: n.v, ring: n.ring, hand: n.hand }))); playing = true; }
   $effect(() => { void score; return stop; }); onDestroy(stop);
   $effect(() => { input.setRange(range[0], range[1]); });
   $effect(() => {
@@ -35,7 +35,7 @@
         const mv = playing ? nextMove(p, t) : null, away = mv ? mv.t - t : 9;
         hands.push({ hand: p.hand, pose, next: mv && away < 2 && mv.t < end ? { move: mv, pose: p.frames[p.segs[mv.seg].first].pose, near: clamp(1.2 - away / 2, 0.25, 1) } : null });
       }
-      piano?.draw({ cam: c, marks, held: input.active, labels: prefs.labels, hands, flat: prefs.handStyle === '2d', calm: prefs.calm, now }, true);
+      piano?.draw({ cam: c, marks, held: input.active, labels: prefs.labels, hands, flat: prefs.handStyle === '2d', palm: true, calm: prefs.calm, now }, true);
     };
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
   });

@@ -33,5 +33,6 @@
       {#if moves.length > 5}<p class="small muted">And {moves.length - 5} more. Open Moves while practising to loop any of them.</p>{/if}
     {:else}<p class="muted">Both hands stay in one place. A good piece to start with.</p>{/if}</section>{/if}
   {#if units.length}<Links {units} />{/if}
+  {#if info?.url}<p class="small muted">Score: {info.by}. {info.license}. <a href={info.url} target="_blank" rel="noopener">Source</a></p>{/if}
 </Detail>
 <style>.wait { height: 260px; display: grid; place-items: center; color: var(--muted); padding: 20px; } li { display: grid; grid-template-columns: auto 12em 1fr; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); } @media (max-width: 560px) { li { grid-template-columns: auto 1fr; } li .small { grid-column: 2; margin-top: -8px; } }</style>

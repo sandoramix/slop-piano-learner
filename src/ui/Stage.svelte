@@ -1,7 +1,7 @@
 <script lang="ts">
   // What you look at while playing: sheet music and/or falling notes, above a keyboard with your hands on it.
   import { camFor, fitRange, phoneRange, type Cam, type HandView, type Mark } from '../lib/draw/keys';
-  import { drawLane } from '../lib/draw/lane';
+  import { drawLane, noteAt } from '../lib/draw/lane';
   import { handColor, T } from '../lib/draw/theme';
   import { nextMove, poseAtTime } from '../lib/hands';
   import { input } from '../lib/input.svelte';
@@ -13,7 +13,7 @@
 
   /** blind = reading test: nothing on the keyboard gives the notes away */
   let { view: asked = prefs.view, blind = false, tall = true }: { view?: 'falling' | 'sheet' | 'both'; blind?: boolean; tall?: boolean } = $props();
-  let lane = $state<HTMLCanvasElement>(), keys: Piano, wide = $state(900), shown = $state(21);
+  let lane = $state<HTMLCanvasElement>(), keys: Piano, wide = $state(900), shown = $state(21), stageH = $state(0), keysH = $state(0);
   // a phone on its side has no room for both views
   const flat = matchMedia('(max-height: 480px)'); let short = $state(flat.matches);
   $effect(() => { const f = () => (short = flat.matches); flat.addEventListener('change', f); return () => flat.removeEventListener('change', f); });
@@ -63,31 +63,32 @@
     };
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
   });
-  // zoomed keyboard: drag the falling notes sideways
+  // falling notes: tap one to go there; on a zoomed keyboard, drag sideways
   let from: { x: number; x0: number } | null = null;
-  const drag = (e: PointerEvent) => { if (!from) return; dragged = performance.now() + 4000; cam.x0 = clamp(from.x0 - (e.clientX - from.x) / wide * cam.n, full.x0, full.x0 + full.n - cam.n); };
+  function lift(e: PointerEvent) { if (from && Math.abs(e.clientX - from.x) < 6) { const n = noteAt(lane!, e.clientX, e.clientY); if (n) { dragged = 0; player.seekNote(n); } } from = null; }
+  const drag = (e: PointerEvent) => { if (!from || prefs.kb === 'fit' || (Math.abs(e.clientX - from.x) < 6 && dragged < performance.now())) return; dragged = performance.now() + 4000; cam.x0 = clamp(from.x0 - (e.clientX - from.x) / wide * cam.n, full.x0, full.x0 + full.n - cam.n); };
 </script>
 
-<div class={[`stage lacquer ${view} ${prefs.kbSize}`, { tall, withHands }]}>
+<div bind:clientHeight={stageH} class={[`stage lacquer ${view} ${prefs.kbSize}`, { tall, withHands }]}>
   {#if view !== 'falling' && player.score}
-    <div class="paper"><Sheet score={player.score} version={player.version} live fingers={prefs.sheetFingers && !blind} onbar={i => player.seekBar(i)} /></div>
+    <div class="paper"><Sheet score={player.score} version={player.version} live fingers={prefs.sheetNums && !blind} max={view === 'both' ? Math.max(90, Math.min(0.62 * (stageH - keysH), stageH - keysH - 110)) : 0} onnote={blind ? undefined : n => player.seekNote(n)} /></div>
   {/if}
   {#if view !== 'sheet'}
     <canvas class={['lane', { zoomed: prefs.kb !== 'fit' }]} bind:this={lane} aria-hidden="true"
-      onpointerdown={e => { if (prefs.kb !== 'fit') { from = { x: e.clientX, x0: cam.x0 }; lane!.setPointerCapture(e.pointerId); } }} onpointermove={drag} onpointerup={() => (from = null)} onpointercancel={() => (from = null)}></canvas>
+      onpointerdown={e => { from = { x: e.clientX, x0: cam.x0 }; lane!.setPointerCapture(e.pointerId); }} onpointermove={drag} onpointerup={lift} onpointercancel={() => (from = null)}></canvas>
   {/if}
-  <div class="keys" style:max-height="{(withHands ? 9.4 : 5) * wide / shown}px"><Piano bind:this={keys} bind:width={wide} /></div>
+  <div class="keys" bind:clientHeight={keysH} style:max-height="{(withHands ? 5.5 : 5) * wide / shown}px"><Piano bind:this={keys} bind:width={wide} /></div>
 </div>
 
 <style>
   .stage { display: flex; flex-direction: column; min-height: 0; background: var(--stage); overflow: hidden; height: clamp(360px, 62vh, 620px); --kh: 1; }
   .tall { flex: 1; height: auto; }
-  .lane { flex: 1 1 0; min-height: 60px; width: 100%; height: 0; display: block; }
+  .lane { flex: 1 1 0; min-height: 60px; width: 100%; height: 0; display: block; cursor: pointer; }
   .zoomed { touch-action: none; cursor: grab; }
   .paper { position: relative; flex: 1 1 0; min-height: 90px; }
-  .both .paper { flex: 1.15 1 0; border-bottom: 1px solid var(--line); }
+  .both .paper { flex: none; border-bottom: 1px solid var(--line); }
   .keys { flex: none; width: 100%; display: block; touch-action: none; height: calc(clamp(84px, 19vh, 165px) * var(--kh)); }
-  .withHands .keys { height: calc(clamp(170px, 43vh, 390px) * var(--kh)); }
-  @media (max-height: 480px) { .keys { height: 130px; } .withHands .keys { height: calc(50vh * var(--kh)); } .lane { min-height: 40px; } }
+  .withHands .keys { height: calc(clamp(130px, 28vh, 250px) * var(--kh)); }
+  @media (max-height: 480px) { .keys { height: 130px; } .withHands .keys { height: calc(36vh * var(--kh)); } .lane { min-height: 40px; } }
   .small { --kh: .8; } .mini { --kh: .62; }
 </style>

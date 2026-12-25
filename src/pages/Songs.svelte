@@ -17,7 +17,7 @@
     const hay = (s.title + ' ' + songTitle(s.id) + ' ' + (s.credit ?? '')).toLowerCase();
     return q.toLowerCase().split(/\s+/).every(w => hay.includes(w)) && (level === 'All' || levelWord(levelOf(s)) === level);
   }));
-  const groups = $derived((['mine', 'classics', 'bundled'] as const).map(g => ({ g, name: { mine: 'Yours', classics: 'From the course', bundled: 'More songs' }[g], list: shown.filter(s => s.group === g).sort((a, b) => (g === 'classics' ? levelOf(a) - levelOf(b) : 0)) })).filter(x => x.list.length));
+  const groups = $derived((['mine', 'slavic', 'classics', 'famous', 'bundled'] as const).map(g => ({ g, name: { mine: 'Yours', slavic: 'Ukrainian and Slavic', classics: 'From the course', famous: 'Famous pieces', bundled: 'More songs' }[g], list: shown.filter(s => s.group === g).sort((a, b) => (g === 'mine' ? 0 : levelOf(a) - levelOf(b))) })).filter(x => x.list.length));
   const id = $derived(songInfo(route.arg) ? route.arg : groups[0]?.list[0].id ?? 'b:Ode to Joy');
   async function open(f?: File) {
     if (!f) return; error = '';
@@ -50,6 +50,7 @@
     <p class="small muted">MusicXML (.musicxml, .mxl) is best: it keeps both hands and printed fingerings. MIDI (.mid) works too. You can also drop a file anywhere on the page.</p>
     <div><button class="go" onclick={() => file.click()}>Choose file</button></div>
     <p class="small muted">On MuseScore.com, open a score, press Download and pick MusicXML or MIDI. In MuseScore Studio, use File, Export. Songs stay in this browser.</p>
+    <p class="small">Free scores: <a href="https://www.mutopiaproject.org/cgibin/make-table.cgi?Instrument=Piano" target="_blank" rel="noopener">Mutopia (piano)</a>, <a href="https://musescore.com/sheetmusic?instrument=2&license=public_domain" target="_blank" rel="noopener">MuseScore, public domain</a>, <a href="https://commons.wikimedia.org/w/index.php?search=filemime%3Aaudio%2Fmidi&ns6=1" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
   </section>
   <section class="panel">
     <h3>Type a melody</h3>

@@ -28,7 +28,7 @@ export function keyBox(cam: Cam, W: number, m: number): [number, number] {
 
 export interface Mark { color: string; label?: string; kind: 'target' | 'ahead' | 'good' | 'bad' | 'hint' }
 export interface HandView { hand: Hand; pose: Pose; dim?: boolean; next?: { move: Move; pose: Pose; near: number } | null }
-export interface KeysScene { cam: Cam; marks: Map<number, Mark>; held: Set<number>; labels: 'all' | 'c' | 'none'; hands: HandView[]; flat?: boolean; calm: boolean; now: number }
+export interface KeysScene { cam: Cam; marks: Map<number, Mark>; held: Set<number>; labels: 'all' | 'c' | 'none'; hands: HandView[]; flat?: boolean; palm?: boolean; calm: boolean; now: number }
 
 /** Share of the canvas used by the keys; the rest is room for the hands. */
 export const keyShare = (withHands: boolean) => (withHands ? 0.66 : 1);

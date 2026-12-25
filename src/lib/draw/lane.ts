@@ -8,7 +8,14 @@ import { byT, byT0, clamp, isBlack, keyX, lb, type Hand } from '../util';
 import { keyBox, px, type Cam } from './keys';
 import { handColor, pill, prep, rr, T } from './theme';
 
-const PPS = 150;                       // pixels per second of music
+let PPS = 150;                         // pixels per second of music, less on a low screen
+let boxes: [Note, number, number, number, number][] = [];
+/** The falling note at this point of the screen. */
+export function noteAt(cv: HTMLCanvasElement, x: number, y: number): Note | null {
+  const r = cv.getBoundingClientRect(), u = x - r.left, v = y - r.top; let best: Note | null = null, d = 14;      // near misses count: fingers are wide
+  for (const [n, a, b, w, h] of boxes) { const e = Math.max(a - u, u - a - w, b - v, v - b - h, 0); if (e < d) { d = e; best = n; } }
+  return best;
+}
 const SP = 58, BH = 46;                // free mode: row spacing and block height
 
 // light that flies up from a key when it was the right one
@@ -32,6 +39,7 @@ function drawSparks(g: CanvasRenderingContext2D, cam: Cam, W: number, H: number)
 export function drawLane(cv: HTMLCanvasElement, cam: Cam) {
   const p = prep(cv), sc = player.score; if (!p || !sc) return;
   const { g, W, H } = p, free = player.mode === 'free', { pos, steps, startT, endT } = player;
+  boxes = []; PPS = clamp(H / 2.3, 80, 150);
   g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
   // octave guides
   g.strokeStyle = T.soft; g.lineWidth = 1;
@@ -69,9 +77,9 @@ export function drawLane(cv: HTMLCanvasElement, cam: Cam) {
   const cur = new Set(player.running || free || player.mode !== 'demo' ? player.current() : []);
   const block = (n: Note, y0: number, h: number, alpha: number, now: boolean) => {
     const [kx, kw] = keyBox(cam, W, n.midi), x = kx + 1, w = Math.max(4, kw - 2);
-    if (x > W || x + w < 0) return;
+    if (x > W || x + w < 0) return; if (player.role(n) === 'play') boxes.push([n, x, y0, w, h]);
     g.globalAlpha = alpha; g.fillStyle = n.state === 2 ? T.muted : n.state === 1 && player.mode !== 'demo' ? T.ok : handColor(n.hand);
-    if (now && !prefs.calm) { g.shadowColor = handColor(n.hand); g.shadowBlur = 26; }
+    if (now && !prefs.calm) { g.shadowColor = handColor(n.hand); g.shadowBlur = 12; }
     rr(g, x, y0, w, h - 1.5, Math.min(7, w * 0.3)); g.fill(); g.shadowBlur = 0;
     if (isBlack(n.midi)) { g.globalAlpha = alpha * 0.25; g.fillStyle = '#000'; g.fill(); }
     if (now) { g.globalAlpha = 1; g.strokeStyle = T.ink; g.lineWidth = 2.5; rr(g, x, y0, w, h - 1.5, Math.min(7, w * 0.3)); g.stroke(); }
@@ -121,8 +129,8 @@ function ribbon(g: CanvasRenderingContext2D, plan: HandPlan, cam: Cam, W: number
   });
   g.beginPath(); path(left, true);
   const rev = right.slice().reverse(); path(rev, false); g.closePath();
-  g.globalAlpha = 0.1; g.fillStyle = col; g.fill();
-  g.globalAlpha = 0.45; g.strokeStyle = col; g.lineWidth = 1.5;
+  g.globalAlpha = 0.08; g.fillStyle = col; g.fill();
+  g.globalAlpha = 0.2; g.strokeStyle = col; g.lineWidth = 1;
   g.beginPath(); path(left, true); g.stroke(); g.beginPath(); path(right, true); g.stroke();
   g.globalAlpha = 1;
   // name the bigger moves next to the ribbon

@@ -10,6 +10,8 @@ export interface Note {
   f: number;              // finger to use (0 = unknown)
   hand: Hand | '';
   state: 0 | 1 | 2;       // 0 = to play, 1 = hit, 2 = missed
+  v?: number;             // loudness in the file, 1-127
+  ring?: number;          // how long it sounds with the pedal, seconds
 }
 export type TrackHand = Hand | 'split';
 export type TrackMode = 'play' | 'show' | 'hide';
@@ -21,7 +23,7 @@ export interface Score {
   key?: number;           // key signature in fifths, when known
   end: number; lo: number; hi: number; maxD: number;
 }
-export interface RawNote { midi: number; t: number; d: number; tr: number; fing?: number }
+export interface RawNote { midi: number; t: number; d: number; tr: number; fing?: number; v?: number; ring?: number }
 export interface RawScore {
   title: string; tracks: { name: string; hand?: TrackHand; auto?: boolean }[]; notes: RawNote[];
   measures: Measure[]; beats: Beat[]; key?: number;
@@ -36,7 +38,7 @@ export function finalize(raw: RawScore): Score {
   raw.tracks.forEach((t, i) => {
     if (used.has(i)) { remap[i] = tracks.length; tracks.push({ name: t.name, hand: t.hand, auto: t.auto, mode: 'play' }); }
   });
-  const notes: Note[] = src.map(n => ({ midi: n.midi, m0: n.midi, t: n.t, d: n.d, tr: remap[n.tr], fing: n.fing || 0, f: 0, hand: '', state: 0 }));
+  const notes: Note[] = src.map(n => ({ midi: n.midi, m0: n.midi, t: n.t, d: n.d, tr: remap[n.tr], fing: n.fing || 0, f: 0, hand: '', state: 0, v: n.v, ring: n.ring }));
   const measures = raw.measures.length ? raw.measures : [{ t0: 0, t1: notes.reduce((a, n) => Math.max(a, n.t + n.d), 1) }];
   const sc: Score = {
     title: raw.title, tracks, notes, measures, beats: raw.beats, key: raw.key,
@@ -89,7 +91,7 @@ export function sliceBars(sc: Score, from: number, to: number): Score {
   const inside = (t: number) => t >= t0 - 1e-6 && t < t1 - 1e-6;
   return finalize({
     title: sc.title, key: sc.key, tracks: rawTracks(sc),
-    notes: sc.notes.filter(n => inside(n.t)).map(n => ({ midi: n.m0, t: n.t - t0, d: n.d, tr: n.tr, fing: n.fing })),
+    notes: sc.notes.filter(n => inside(n.t)).map(n => ({ midi: n.m0, t: n.t - t0, d: n.d, tr: n.tr, fing: n.fing, v: n.v, ring: n.ring })),
     measures: sc.measures.slice(from - 1, to).map(m => ({ ...m, t0: m.t0 - t0, t1: m.t1 - t0 })),
     beats: sc.beats.filter(b => inside(b.t)).map(b => ({ t: b.t - t0, strong: b.strong })),
   });

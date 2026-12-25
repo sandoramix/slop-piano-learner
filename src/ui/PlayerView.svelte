@@ -8,7 +8,11 @@
   import ChevronsRight from '@lucide/svelte/icons/chevrons-right';
   import Maximize from '@lucide/svelte/icons/maximize';
   import Minimize from '@lucide/svelte/icons/minimize';
+  import Layers from '@lucide/svelte/icons/layers';
+  import Minus from '@lucide/svelte/icons/minus';
   import MoveIcon from '@lucide/svelte/icons/move-horizontal';
+  import Plus from '@lucide/svelte/icons/plus';
+  import Zap from '@lucide/svelte/icons/zap';
   import Pause from '@lucide/svelte/icons/pause';
   import Play from '@lucide/svelte/icons/play';
   import Repeat from '@lucide/svelte/icons/repeat';
@@ -24,6 +28,7 @@
   import { prefs, progress } from '../lib/store.svelte';
   import { byT, lb, plural } from '../lib/util';
   import { sayNote } from '../lib/names.svelte';
+  import { quick, type Act } from '../lib/quick.svelte';
   import Celebrate from './Celebrate.svelte';
   import Dialog from './Dialog.svelte';
   import HandStyle from './HandStyle.svelte';
@@ -75,8 +80,34 @@
     practiseBars(a, b, Math.min(player.speed, 0.7));
     const i = lb(player.steps, m.from.t - 1e-3, byT); player.seek(Math.max(player.startPtr, i - 1));
   }
+  // ---------- quick actions: one press, no dialog, and you keep your place ----------
+  const VIEWS = [['falling', 'Notes'], ['sheet', 'Sheet'], ['both', 'Both']] as const;
+  const faster = (d: number) => { player.speed = Math.min(1.5, Math.max(0.2, Math.round((player.speed + d) * 20) / 20)); };
+  const ACTS = (): Act[] => [
+    { id: 'play', name: player.mode === 'free' ? 'Restart' : player.running ? 'Pause' : 'Play', key: 'Space', run: () => player.toggle() },
+    { id: 'again', name: 'Start over', key: 'Backspace', run: () => player.restart() },
+    { id: 'loop', name: player.wholeRange ? 'Loop this bar' : 'Loop the chosen bars', key: 'Enter', on: player.loop, run: () => player.loopHere() },
+    { id: 'hear', name: 'Hear the next notes', key: '↓', run: () => player.hearNext() },
+    { id: 'L', name: 'Left hand only', key: '1', on: player.handPick === 'L', run: () => player.setHands('L') },
+    { id: 'LR', name: 'Both hands', key: '2', on: player.handPick === 'both', run: () => player.setHands('both') },
+    { id: 'R', name: 'Right hand only', key: '3', on: player.handPick === 'R', run: () => player.setHands('R') },
+    { id: 'slow', name: 'Slower', key: '-', run: () => faster(-0.05) }, { id: 'fast', name: 'Faster', key: '+', run: () => faster(0.05) }, { id: 'norm', name: 'Normal speed', key: '0', on: player.speed === 1, run: () => { player.speed = 1; } },
+    ...VIEWS.map(([v, t], i) => ({ id: 'v' + v, name: `View: ${t.toLowerCase()}`, key: String(4 + i), on: prefs.view === v, run: () => { prefs.view = v; } })),
+    { id: 'nums', name: 'Finger numbers on the sheet', key: '7', on: prefs.sheetNums, run: () => { prefs.sheetNums = !prefs.sheetNums; } },
+    { id: 'hands', name: 'Hands on the keyboard', key: '8', on: prefs.hands, run: () => { prefs.hands = !prefs.hands; } },
+    { id: 'metro', name: 'Metronome', key: '9', on: player.metro, run: () => { player.metro = !player.metro; } },
+    ...MODES.map(([m, t]) => ({ id: 'm' + m, name: `Mode: ${t.toLowerCase()}`, on: player.mode === m, run: () => player.setMode(m) })),
+    ...worst(trouble).slice(0, 3).map(b => ({ id: 'b' + b, name: `Practise trouble spot, bar ${b + 1}`, run: () => practiseBars(b - 1, b + 1) })),
+    { id: 'moves', name: 'Hand moves in this piece', run: () => { movesOpen = true; } }, { id: 'opt', name: 'All options', run: () => { options = true; } },
+  ];
+  $effect(() => { if (test) return; quick.acts = ACTS; return () => { quick.acts = () => []; }; });
   function key(e: KeyboardEvent) {
     if (document.querySelector('dialog[open]') || (e.target as HTMLElement).matches('input:not([type=range],[type=checkbox]), textarea, select')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!test && !(e.key === 'Enter' && (e.target as HTMLElement).matches('button, a'))) {
+      const k = e.key === '=' ? '+' : e.key === 'ArrowDown' ? '↓' : e.key, a = k === ' ' ? undefined : ACTS().find(x => x.key === k);
+      if (a) { e.preventDefault(); if (!e.repeat || k === '+' || k === '-') a.run(); return; }
+    }
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) player.toggle(); }
     else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       if ((e.target as HTMLElement).matches('input[type=range]') || test) return;
@@ -130,7 +161,11 @@
   </div>
 
   <footer>
-    {#if !test}<label class="speed"><span class="num">Speed {Math.round(player.speed * 100)}%</span><input type="range" min="0.2" max="1.5" step="0.05" bind:value={player.speed} aria-label="Speed"></label>{/if}
+    {#if !test}<div class="left">
+      <div class="step" role="group" aria-label="Speed"><button class="icon plain" aria-label="Slower" title="Slower (-)" onclick={() => faster(-0.05)}><Minus size={18} /></button><button class="plain num" title="Back to normal speed (0)" onclick={() => (player.speed = 1)}>{Math.round(player.speed * 100)}%</button><button class="icon plain" aria-label="Faster" title="Faster (+)" onclick={() => faster(0.05)}><Plus size={18} /></button></div>
+      <Seg label="Hands to practise" value={player.handPick} options={[['L', 'Left'], ['both', 'Both'], ['R', 'Right']] as const} onpick={h => player.setHands(h)} />
+      <button class="icon cyc" aria-label="Change the view" onclick={() => { prefs.view = VIEWS[(VIEWS.findIndex(v => v[0] === prefs.view) + 1) % 3][0]; }}><Layers size={20} /></button>
+    </div>{/if}
     <div class="transport">
       {#if !test}
         <button class="icon plain" aria-label="Previous bar" title="Previous bar (Shift + left arrow)" onclick={() => player.stepBar(-1)}><ChevronsLeft size={22} /></button>
@@ -146,10 +181,12 @@
     </div>
     {#if !test}
       <div class="tools">
-        <button class={{ on: player.loop }} aria-pressed={player.loop} aria-label="Loop" title="Repeat the chosen bars" onclick={() => (player.loop = !player.loop)}><Repeat size={20} /><span class="tx">Loop</span></button>
-        <button class={['metro', { on: player.metro }]} aria-pressed={player.metro} aria-label="Metronome" title="Metronome" onclick={() => (player.metro = !player.metro)}><Metronome size={20} /><span class="tx">Metronome</span></button>
-        <button onclick={() => (movesOpen = true)} title="The hand shifts in this piece, hardest first"><MoveIcon size={20} /><span class="tx">Moves</span></button>
-        <button onclick={() => (options = true)}><Sliders size={20} /><span class="tx">Options</span></button>
+        <Seg label="View" value={prefs.view} options={VIEWS} onpick={v => (prefs.view = v)} />
+        <button class={['icon', { on: player.loop }]} aria-pressed={player.loop} aria-label="Loop" title="Repeat this bar, or the bars chosen in the strip above (Enter)" onclick={() => player.loopHere()}><Repeat size={20} /></button>
+        <button class={['icon metro', { on: player.metro }]} aria-pressed={player.metro} aria-label="Metronome" title="Metronome (9)" onclick={() => (player.metro = !player.metro)}><Metronome size={20} /></button>
+        <button class="icon moves-b" aria-label="Moves" onclick={() => (movesOpen = true)} title="The hand shifts in this piece, hardest first"><MoveIcon size={20} /></button>
+        <button class="icon" aria-label="Quick menu" title="Quick menu (Ctrl+K)" onclick={() => (quick.open = true)}><Zap size={20} /></button>
+        <button class="icon" aria-label="Options" title="All options" onclick={() => (options = true)}><Sliders size={20} /></button>
       </div>
     {/if}
   </footer>
@@ -190,7 +227,7 @@
     <Seg label="View" value={prefs.view} options={[['falling', 'Falling notes'], ['sheet', 'Sheet'], ['both', 'Both']] as const} onpick={v => (prefs.view = v)} />
     <div class="field"><span>Hands on the keyboard</span><HandStyle off /></div>
     <label class="field">Hand position band <input type="checkbox" bind:checked={prefs.ribbon}></label>
-    <label class="field">Finger numbers on the sheet <input type="checkbox" bind:checked={prefs.sheetFingers}></label>
+    <label class="field">Finger numbers on the sheet <input type="checkbox" bind:checked={prefs.sheetNums}></label>
     <label class="field">Text on notes <select bind:value={prefs.noteText}><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">Nothing</option></select></label>
     <label class="field">Keyboard <select bind:value={prefs.kb}><option value="fit">Whole range</option><option value="follow">Zoomed, follows you</option><option value="zoom">Zoomed, I scroll</option></select></label>
     <label class="field">Keyboard height <select bind:value={prefs.kbSize}><option value="full">Full</option><option value="small">Small</option><option value="mini">Mini</option></select></label>
@@ -225,22 +262,21 @@
   .result > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; max-width: 500px; } .result h2 { font-size: 1.4rem; }
   footer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px 12px; border-top: 1px solid var(--line); }
   .transport, .tools { display: flex; align-items: center; gap: 6px; } .tools { justify-content: flex-end; } .transport { grid-column: 2; }
-  .tools button { padding-inline: 10px; font-size: .875rem; }
   .transport .big { min-width: 8.4em; }
-  .speed { display: flex; align-items: center; gap: 12px; max-width: 280px; padding-left: 6px; } .speed span { white-space: nowrap; min-width: 6.6em; } .speed input { min-width: 0; }
+  .left { display: flex; align-items: center; gap: 10px; min-width: 0; } .step { display: flex; align-items: center; background: var(--soft); border-radius: var(--r); } .step .num { min-width: 3.6em; padding: 0; } .step .icon { width: 36px; } .cyc { display: none; }
+  footer :global(.seg button) { padding-inline: 11px; font-size: .875rem; }
   .trk { overflow: hidden; text-overflow: ellipsis; max-width: 11em; white-space: nowrap; }
   .moves { display: grid; } .moves li { border-top: 1px solid var(--line); } .moves button { width: 100%; border: 0; background: none; justify-content: flex-start; text-align: left; white-space: normal; font-weight: 400; line-height: 1.35; padding: 10px 0; } .moves button:hover b { text-decoration: underline; }
-  @media (max-width: 1240px) { .metro .tx { display: none; } }
-  @media (max-width: 1080px) { .tx { display: none; } .tools button { width: 40px; padding: 0; } }
+  @media (max-width: 1180px) { .moves-b, .metro { display: none; } footer :global(.seg button) { padding-inline: 8px; } }
   @media (max-width: 860px) {
     header { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; } .right { grid-column: 2; } .modes { grid-area: 2 / 1 / 3 / 3; display: grid; } .modes :global(.seg button) { flex: 1; padding-inline: 2px; font-size: .875rem; }
-    footer { grid-template-columns: auto minmax(0, 1fr); } .transport { grid-column: 1; grid-row: 1; } .speed { grid-column: 1 / -1; grid-row: 2; max-width: none; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; } .left { order: 3; width: 100%; justify-content: space-between; }
   }
   @media (max-width: 600px) {
-    .note, .fs, .metro { display: none; } .transport .big { min-width: 0; padding-inline: 16px; } .transport .icon { width: 34px; } .ov { height: 32px; }
+    .note, .fs { display: none; } .cyc { display: inline-flex; } .tools { gap: 6px; } .tools > :global(.seg) { display: none; } footer { padding-inline: 8px; gap: 8px; } .transport .big { min-width: 0; padding-inline: 16px; } .transport .icon { width: 34px; } .ov { height: 32px; }
   }
   @media (max-height: 480px) {
-    header { padding-block: 2px; grid-template-columns: minmax(0, 1fr) auto auto; } .modes { grid-area: 1 / 2; } .modes :global(.seg button) { padding-inline: 9px; min-height: 30px; } .right { grid-column: 3; } footer { display: flex; justify-content: space-between; padding: 3px 10px; } .ov, .note, .speed { display: none; }
+    header { padding-block: 2px; grid-template-columns: minmax(0, 1fr) auto auto; } .modes { grid-area: 1 / 2; } .modes :global(.seg button) { padding-inline: 9px; min-height: 30px; } .right { grid-column: 3; } footer { display: flex; justify-content: space-between; padding: 3px 10px; } .ov, .note { display: none; } .left { order: 0; width: auto; } .left > :global(.seg), .tools > :global(.seg) { display: none; }
     .title span { display: none; } .transport .big { min-height: 38px; font-size: 1rem; min-width: 0; }
   }
 </style>

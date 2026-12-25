@@ -144,5 +144,5 @@
   footer { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); } footer span { flex: 1; }
   .end { position: relative; z-index: 5; flex: 1; overflow-y: auto; width: 100%; max-width: 860px; margin: auto; display: grid; align-content: safe center; gap: 16px; padding: var(--pad); } .goes { margin-top: 24px; }
   @media (max-width: 700px) { header { grid-template-columns: auto minmax(0, 1fr) auto; } .bar { grid-area: 2 / 1 / 3 / 4; } .side { grid-template-columns: 1fr; } .side .row { grid-area: auto; justify-content: flex-start; } }
-  @media (max-height: 480px) { .playing .text p { display: none; } header, footer { padding-block: 3px; } footer .big { min-height: 38px; } }
+  @media (max-height: 480px) { .playing .text p { display: none; } .text { gap: 8px; padding-top: 8px; } .body:has(.kbd) .text { padding-bottom: 8px; } header, footer { padding-block: 3px; } footer .big { min-height: 38px; } }
 </style>
