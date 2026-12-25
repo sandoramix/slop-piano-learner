@@ -1,15 +1,15 @@
 [
   {
-    "title": "Щедрик (М. Леонтович)",
-    "file": "shchedryk.mid",
-    "credit": "Mykola Leontovych, Shchedryk / Carol of the Bells",
-    "len": "1:13",
-    "notes": 650,
+    "title": "Котику сіренький",
+    "file": "kotyku-sirenkyi.mid",
+    "credit": "Kotyku sirenkyi, Ukrainian lullaby",
+    "len": "0:35",
+    "notes": 161,
     "set": "slavic",
-    "level": 6,
+    "level": 2,
     "license": "CC BY-SA 4.0",
-    "by": "Wikipedia contributors, arranged for piano by sandoramix",
-    "url": "https://en.wikipedia.org/wiki/Shchedryk_(song)"
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%9A%D0%BE%D1%82%D0%B8%D0%BA%D1%83_%D1%81%D1%96%D1%80%D0%B5%D0%BD%D1%8C%D0%BA%D0%B8%D0%B9"
   },
   {
     "title": "Їхав козак за Дунай",
@@ -48,16 +48,52 @@
     "url": "https://en.wikipedia.org/wiki/Verbovaya_Doshchechka"
   },
   {
-    "title": "Підманула, підвела",
-    "file": "pidmanula.mid",
-    "credit": "Pidmanula, pidvela, Ukrainian folk song",
-    "len": "0:59",
-    "notes": 469,
+    "title": "Віють вітри",
+    "file": "viyut-vitry.mid",
+    "credit": "Viiut vitry, Ukrainian folk song",
+    "len": "0:45",
+    "notes": 194,
     "set": "slavic",
-    "level": 5,
-    "license": "CC0",
-    "by": "Rabanus Flavus, arranged for piano by sandoramix",
-    "url": "https://commons.wikimedia.org/wiki/File:Pidmanula,_pidvela.mid"
+    "level": 3,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%A1%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0:Ballinoi_ukrainsky_1863.pdf/27"
+  },
+  {
+    "title": "Ой у полі три криниченьки",
+    "file": "try-krynychenky.mid",
+    "credit": "Oi u poli try krynychenky, Ukrainian folk song",
+    "len": "0:44",
+    "notes": 202,
+    "set": "slavic",
+    "level": 3,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%A1%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0:%D0%A3%D0%BA%D1%80%D0%B0%D0%B8%D0%BD%D1%81%D1%8C%D0%BA%D1%8B%D0%B9_%D1%81%D0%BF%D0%B8%D0%B2%D0%B0%D0%BD%D1%8B%D0%BA%D1%8A._100_%D0%BF%D0%B8%D1%81%D0%B5%D0%BD%D1%8C_%D0%B7%D1%8A_%D0%BD%D0%BE%D1%82%D0%B0%D0%BC%D1%8B._(%D0%91._%D0%90%D1%80%D1%81%D0%B5%D0%BD%D1%8C,_1903).pdf/14"
+  },
+  {
+    "title": "Ой лопнув обруч",
+    "file": "oi-lopnuv-obruch.mid",
+    "credit": "Oi lopnuv obruch, Ukrainian folk song",
+    "len": "0:34",
+    "notes": 233,
+    "set": "slavic",
+    "level": 3,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikipedia.org/wiki/%D0%9E%D0%B9_%D0%BB%D0%BE%D0%BF%D0%BD%D1%83%D0%B2_%D0%BE%D0%B1%D1%80%D1%83%D1%87"
+  },
+  {
+    "title": "Добрий вечір тобі, пане господарю",
+    "file": "dobryi-vechir-tobi.mid",
+    "credit": "Dobryi vechir tobi, Ukrainian carol",
+    "len": "0:51",
+    "notes": 256,
+    "set": "slavic",
+    "level": 3,
+    "license": "Public domain",
+    "by": "A1 (Wikimedia Commons), arranged for piano by sandoramix",
+    "url": "https://commons.wikimedia.org/wiki/File:%D0%94%D0%BE%D0%B1%D1%80%D0%B8%D0%B9_%D0%B2%D0%B5%D1%87%D1%96%D1%80_%D1%82%D0%BE%D0%B1%D1%96,_%D0%BF%D0%B0%D0%BD%D0%B5_%D0%B3%D0%BE%D1%81%D0%BF%D0%BE%D0%B4%D0%B0%D1%80%D1%8E.GIF"
   },
   {
     "title": "Бог предвічний народився",
@@ -72,6 +108,78 @@
     "url": "https://commons.wikimedia.org/wiki/File:Boh_predvi%C4%8Dnyj_narodilsja.mid"
   },
   {
+    "title": "Засвистали козаченьки",
+    "file": "zasvystaly-kozachenky.mid",
+    "credit": "Zasvystaly kozachenky, Ukrainian Cossack song",
+    "len": "0:51",
+    "notes": 297,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%A1%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0:%D0%9D%D0%B0%D1%88%D0%B0_%D0%BF%D1%96%D1%81%D0%BD%D1%8F_(1916).pdf/16"
+  },
+  {
+    "title": "Взяв би я бандуру",
+    "file": "vziav-by-ya-banduru.mid",
+    "credit": "Vziav by ya banduru, Ukrainian folk song",
+    "len": "1:14",
+    "notes": 384,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%92%D0%B7%D1%8F%D0%B2_%D0%B1%D0%B8_%D1%8F_%D0%B1%D0%B0%D0%BD%D0%B4%D1%83%D1%80%D1%83"
+  },
+  {
+    "title": "Гей, не дивуйте",
+    "file": "hei-ne-dyvuite.mid",
+    "credit": "Hei, ne dyvuite, Ukrainian Cossack song",
+    "len": "0:51",
+    "notes": 316,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%A1%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0:%D0%93%D0%95%D0%99,_%D0%9D%D0%95_%D0%94%D0%98%D0%92%D0%A3%D0%99%D0%A2%D0%95,_%D0%94%D0%9E%D0%91%D0%A0%D0%86%D0%87_%D0%9B%D0%AE%D0%94%D0%98.jpg/1"
+  },
+  {
+    "title": "Ой на горі та й женці жнуть",
+    "file": "oi-na-hori-zhentsi-zhnut.mid",
+    "credit": "Oi na hori ta y zhentsi zhnut, Ukrainian Cossack song",
+    "len": "1:05",
+    "notes": 401,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%A1%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0:%D0%9E%D0%99,_%D0%9D%D0%90_%D0%93%D0%9E%D0%A0%D0%86_%D0%A2%D0%90_%D0%99_%D0%96%D0%95%D0%9D%D0%A6%D0%86_%D0%96%D0%9D%D0%A3%D0%A2%D0%AC.jpg/1"
+  },
+  {
+    "title": "Стоїть явір над водою",
+    "file": "stoit-yavir-nad-vodoyu.mid",
+    "credit": "Stoit yavir nad vodoiu, Ukrainian folk song",
+    "len": "1:12",
+    "notes": 283,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%A1%D1%82%D0%BE%D1%80%D1%96%D0%BD%D0%BA%D0%B0:%D0%9D%D0%B0%D1%88%D0%B0_%D0%BF%D1%96%D1%81%D0%BD%D1%8F_(1916).pdf/25"
+  },
+  {
+    "title": "Підманула, підвела",
+    "file": "pidmanula.mid",
+    "credit": "Pidmanula, pidvela, Ukrainian folk song",
+    "len": "0:59",
+    "notes": 469,
+    "set": "slavic",
+    "level": 5,
+    "license": "CC0",
+    "by": "Rabanus Flavus, arranged for piano by sandoramix",
+    "url": "https://commons.wikimedia.org/wiki/File:Pidmanula,_pidvela.mid"
+  },
+  {
     "title": "Гімн України (М. Вербицький)",
     "file": "anthem-of-ukraine.mid",
     "credit": "Mykhailo Verbytskyi, National anthem of Ukraine",
@@ -82,6 +190,66 @@
     "license": "Public domain",
     "by": "Yakudza (Wikimedia Commons), arranged for piano by sandoramix",
     "url": "https://commons.wikimedia.org/wiki/File:Anthem_of_Ukraine.mid"
+  },
+  {
+    "title": "Ой чий то кінь стоїть",
+    "file": "oi-chyi-to-kin-stoit.mid",
+    "credit": "Oi chyi to kin stoit, Ukrainian folk song",
+    "len": "0:38",
+    "notes": 266,
+    "set": "slavic",
+    "level": 5,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikisource contributors, arranged for piano by sandoramix",
+    "url": "https://uk.wikisource.org/wiki/%D0%9E%D0%B9_%D1%87%D0%B8%D0%B9_%D1%82%D0%BE_%D0%BA%D1%96%D0%BD%D1%8C_%D1%81%D1%82%D0%BE%D1%97%D1%82%D1%8C"
+  },
+  {
+    "title": "Щедрик (М. Леонтович)",
+    "file": "shchedryk.mid",
+    "credit": "Mykola Leontovych, Shchedryk / Carol of the Bells",
+    "len": "1:13",
+    "notes": 650,
+    "set": "slavic",
+    "level": 6,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Shchedryk_(song)"
+  },
+  {
+    "title": "Skákal pes",
+    "file": "skakal-pes.mid",
+    "credit": "Czech folk song",
+    "len": "0:32",
+    "notes": 128,
+    "set": "slavic",
+    "level": 1,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://cs.wikipedia.org/wiki/Sk%C3%A1kal_pes"
+  },
+  {
+    "title": "Чижик-Пыжик",
+    "file": "chizhik-pyzhik.mid",
+    "credit": "Chizhik-Pyzhik, Russian folk song",
+    "len": "0:31",
+    "notes": 174,
+    "set": "slavic",
+    "level": 2,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Chizhik-Pyzhik"
+  },
+  {
+    "title": "Oj, Jelena, Jelena",
+    "file": "oj-jelena.mid",
+    "credit": "Oj, Jelena, Jelena, jabuka zelena, Croatian and Serbian folk song",
+    "len": "0:37",
+    "notes": 180,
+    "set": "slavic",
+    "level": 2,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Oj,_Jelena,_Jelena,_jabuka_zelena"
   },
   {
     "title": "Old French Song, Op. 39 No. 16",
@@ -108,40 +276,16 @@
     "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=TchaikovskyPI"
   },
   {
-    "title": "March of the Wooden Soldiers, Op. 39 No. 5",
-    "file": "tchaikovsky-wooden-soldiers.mid",
-    "credit": "P. Tchaikovsky",
-    "len": "0:40",
-    "notes": 318,
+    "title": "Stenka Razin",
+    "file": "stenka-razin.mid",
+    "credit": "Volga, Volga, Russian folk song",
+    "len": "0:53",
+    "notes": 237,
     "set": "slavic",
-    "level": 5,
-    "license": "Public domain",
-    "by": "Mutopia Project",
-    "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=TchaikovskyPI"
-  },
-  {
-    "title": "The Seasons: January",
-    "file": "tchaikovsky-january.mid",
-    "credit": "P. Tchaikovsky",
-    "len": "4:17",
-    "notes": 1526,
-    "set": "slavic",
-    "level": 8,
-    "license": "Public domain",
-    "by": "Mutopia Project",
-    "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=TchaikovskyPI"
-  },
-  {
-    "title": "The Seasons: February",
-    "file": "tchaikovsky-february.mid",
-    "credit": "P. Tchaikovsky",
-    "len": "4:41",
-    "notes": 1810,
-    "set": "slavic",
-    "level": 8,
-    "license": "Public domain",
-    "by": "Mutopia Project",
-    "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=TchaikovskyPI"
+    "level": 3,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Stenka_Razin"
   },
   {
     "title": "Prelude in E minor, Op. 28 No. 4",
@@ -168,6 +312,126 @@
     "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=470"
   },
   {
+    "title": "Korobeiniki",
+    "file": "korobeiniki.mid",
+    "credit": "Russian folk song, known from Tetris",
+    "len": "0:48",
+    "notes": 324,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Korobeiniki"
+  },
+  {
+    "title": "Lulajże, Jezuniu",
+    "file": "lulajze-jezuniu.mid",
+    "credit": "Polish carol",
+    "len": "1:34",
+    "notes": 443,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://pl.wikipedia.org/wiki/Lulaj%C5%BCe,_Jezuniu"
+  },
+  {
+    "title": "Przybieżeli do Betlejem",
+    "file": "przybiezeli-do-betlejem.mid",
+    "credit": "Polish carol",
+    "len": "0:55",
+    "notes": 300,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://pl.wikipedia.org/wiki/Przybie%C5%BCeli_do_Betlejem"
+  },
+  {
+    "title": "Aj, lúčka, lúčka široká",
+    "file": "aj-lucka-siroka.mid",
+    "credit": "Slovak folk song",
+    "len": "1:12",
+    "notes": 454,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Aj,_l%C3%BA%C4%8Dka,_l%C3%BA%C4%8Dka_%C5%A1irok%C3%A1"
+  },
+  {
+    "title": "Vltava (The Moldau), main theme",
+    "file": "vltava.mid",
+    "credit": "B. Smetana",
+    "len": "0:39",
+    "notes": 171,
+    "set": "slavic",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/M%C3%A1_vlast"
+  },
+  {
+    "title": "March of the Wooden Soldiers, Op. 39 No. 5",
+    "file": "tchaikovsky-wooden-soldiers.mid",
+    "credit": "P. Tchaikovsky",
+    "len": "0:40",
+    "notes": 318,
+    "set": "slavic",
+    "level": 5,
+    "license": "Public domain",
+    "by": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=TchaikovskyPI"
+  },
+  {
+    "title": "Prelude in C minor, Op. 28 No. 20",
+    "file": "chopin-prelude-28-20.mid",
+    "credit": "F. Chopin",
+    "len": "1:14",
+    "notes": 286,
+    "set": "slavic",
+    "level": 5,
+    "license": "Public domain",
+    "by": "Magnus Lewis-Smith",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=472"
+  },
+  {
+    "title": "Prelude in B minor, Op. 28 No. 6",
+    "file": "chopin-prelude-28-6.mid",
+    "credit": "F. Chopin",
+    "len": "1:44",
+    "notes": 405,
+    "set": "slavic",
+    "level": 5,
+    "license": "Public domain",
+    "by": "Magnus Lewis-Smith",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=469"
+  },
+  {
+    "title": "Waltz in B minor, Op. 69 No. 2",
+    "file": "chopin-waltz-69-2.mid",
+    "credit": "F. Chopin",
+    "len": "2:52",
+    "notes": 1603,
+    "set": "slavic",
+    "level": 6,
+    "license": "Public domain",
+    "by": "Roland Goretzki",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=511"
+  },
+  {
+    "title": "Pictures at an Exhibition: Promenade",
+    "file": "mussorgsky-promenade.mid",
+    "credit": "M. Mussorgsky",
+    "len": "1:35",
+    "notes": 675,
+    "set": "slavic",
+    "level": 6,
+    "license": "CC BY-SA 4.0",
+    "by": "Knute Snortum",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=475"
+  },
+  {
     "title": "Raindrop Prelude, Op. 28 No. 15",
     "file": "chopin-raindrop.mid",
     "credit": "F. Chopin",
@@ -180,6 +444,54 @@
     "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=471"
   },
   {
+    "title": "Nocturne in E minor, Op. 72 No. 1",
+    "file": "chopin-nocturne-72-1.mid",
+    "credit": "F. Chopin",
+    "len": "3:15",
+    "notes": 1100,
+    "set": "slavic",
+    "level": 7,
+    "license": "CC BY-SA 4.0",
+    "by": "Benjamin D. Esham",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=509"
+  },
+  {
+    "title": "Pictures at an Exhibition: The Old Castle",
+    "file": "mussorgsky-old-castle.mid",
+    "credit": "M. Mussorgsky",
+    "len": "3:34",
+    "notes": 1158,
+    "set": "slavic",
+    "level": 7,
+    "license": "CC BY-SA 4.0",
+    "by": "Knute Snortum",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=475"
+  },
+  {
+    "title": "The Seasons: January",
+    "file": "tchaikovsky-january.mid",
+    "credit": "P. Tchaikovsky",
+    "len": "4:17",
+    "notes": 1526,
+    "set": "slavic",
+    "level": 8,
+    "license": "Public domain",
+    "by": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=TchaikovskyPI"
+  },
+  {
+    "title": "The Seasons: February",
+    "file": "tchaikovsky-february.mid",
+    "credit": "P. Tchaikovsky",
+    "len": "4:41",
+    "notes": 1810,
+    "set": "slavic",
+    "level": 8,
+    "license": "Public domain",
+    "by": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=TchaikovskyPI"
+  },
+  {
     "title": "Nocturne in E♭ major, Op. 9 No. 2",
     "file": "chopin-nocturne-9-2.mid",
     "credit": "F. Chopin",
@@ -190,6 +502,30 @@
     "license": "CC BY-SA 3.0",
     "by": "Renato Biolcati Rinaldi",
     "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590"
+  },
+  {
+    "title": "Étude in C♯ minor, Op. 2 No. 1",
+    "file": "scriabin-etude-2-1.mid",
+    "credit": "A. Scriabin",
+    "len": "2:15",
+    "notes": 1114,
+    "set": "slavic",
+    "level": 8,
+    "license": "Public domain",
+    "by": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=ScriabinA"
+  },
+  {
+    "title": "Minute Waltz, Op. 64 No. 1",
+    "file": "chopin-minute-waltz.mid",
+    "credit": "F. Chopin",
+    "len": "1:30",
+    "notes": 1370,
+    "set": "slavic",
+    "level": 8,
+    "license": "Public domain",
+    "by": "Magnus Lewis-Smith",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=483"
   },
   {
     "title": "Prelude in C♯ minor, Op. 3 No. 2",
@@ -216,6 +552,18 @@
     "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=RachmaninoffS"
   },
   {
+    "title": "Pictures at an Exhibition: The Great Gate of Kyiv",
+    "file": "mussorgsky-great-gate.mid",
+    "credit": "M. Mussorgsky",
+    "len": "5:16",
+    "notes": 2486,
+    "set": "slavic",
+    "level": 9,
+    "license": "CC BY-SA 4.0",
+    "by": "Knute Snortum",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=475"
+  },
+  {
     "title": "Prelude in G minor, Op. 23 No. 5",
     "file": "rachmaninoff-prelude-23-5.mid",
     "credit": "S. Rachmaninoff",
@@ -228,16 +576,64 @@
     "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=RachmaninoffS"
   },
   {
-    "title": "Étude in C♯ minor, Op. 2 No. 1",
-    "file": "scriabin-etude-2-1.mid",
-    "credit": "A. Scriabin",
-    "len": "2:15",
-    "notes": 1114,
+    "title": "Revolutionary Étude, Op. 10 No. 12",
+    "file": "chopin-revolutionary-etude.mid",
+    "credit": "F. Chopin",
+    "len": "2:06",
+    "notes": 2082,
     "set": "slavic",
-    "level": 8,
+    "level": 10,
     "license": "Public domain",
-    "by": "Mutopia Project",
-    "url": "https://www.mutopiaproject.org/cgibin/make-table.cgi?Composer=ScriabinA"
+    "by": "Roland Goretzki",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=743"
+  },
+  {
+    "title": "Fantaisie-Impromptu, Op. 66",
+    "file": "chopin-fantaisie-impromptu.mid",
+    "credit": "F. Chopin",
+    "len": "4:14",
+    "notes": 3014,
+    "set": "slavic",
+    "level": 10,
+    "license": "Public domain",
+    "by": "Guy D. Lederfein",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1693"
+  },
+  {
+    "title": "Minuet in F major, KV 2",
+    "file": "mozart-minuet-kv2.mid",
+    "credit": "W. A. Mozart",
+    "len": "1:12",
+    "notes": 130,
+    "set": "famous",
+    "level": 2,
+    "license": "Public domain",
+    "by": "Nicolas Morant",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1770"
+  },
+  {
+    "title": "Auld Lang Syne",
+    "file": "auld-lang-syne.mid",
+    "credit": "Scottish folk song",
+    "len": "1:25",
+    "notes": 328,
+    "set": "famous",
+    "level": 3,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Auld_Lang_Syne"
+  },
+  {
+    "title": "Minuet in G major, BWV Anh. 114",
+    "file": "minuet-in-g.mid",
+    "credit": "C. Petzold, long attributed to J. S. Bach",
+    "len": "0:41",
+    "notes": 204,
+    "set": "famous",
+    "level": 3,
+    "license": "Public domain",
+    "by": "Allen Garvin",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75"
   },
   {
     "title": "Prelude in C major, BWV 846",
@@ -276,6 +672,78 @@
     "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=203"
   },
   {
+    "title": "Lullaby, Op. 49 No. 4",
+    "file": "brahms-lullaby.mid",
+    "credit": "J. Brahms, Wiegenlied",
+    "len": "1:21",
+    "notes": 286,
+    "set": "famous",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Wiegenlied_(Brahms)"
+  },
+  {
+    "title": "Canon in D",
+    "file": "pachelbel-canon.mid",
+    "credit": "J. Pachelbel",
+    "len": "0:52",
+    "notes": 141,
+    "set": "famous",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Wikipedia contributors, arranged for piano by sandoramix",
+    "url": "https://en.wikipedia.org/wiki/Pachelbel%27s_Canon"
+  },
+  {
+    "title": "The Blue Danube, main theme",
+    "file": "blue-danube.mid",
+    "credit": "J. Strauss II",
+    "len": "0:40",
+    "notes": 247,
+    "set": "famous",
+    "level": 4,
+    "license": "CC BY-SA 4.0",
+    "by": "Nikos Kouremenos",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=519"
+  },
+  {
+    "title": "Of Foreign Lands and Peoples, Op. 15 No. 1",
+    "file": "schumann-foreign-lands.mid",
+    "credit": "R. Schumann",
+    "len": "0:37",
+    "notes": 222,
+    "set": "famous",
+    "level": 4,
+    "license": "Public domain",
+    "by": "Ying-Chun Liu",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=354"
+  },
+  {
+    "title": "The Happy Farmer, Op. 68 No. 10",
+    "file": "schumann-happy-farmer.mid",
+    "credit": "R. Schumann",
+    "len": "0:48",
+    "notes": 352,
+    "set": "famous",
+    "level": 4,
+    "license": "CC BY-SA 2.5",
+    "by": "Philippe Hézaine",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=659"
+  },
+  {
+    "title": "Gymnopédie No. 3",
+    "file": "gymnopedie-3.mid",
+    "credit": "E. Satie",
+    "len": "3:00",
+    "notes": 326,
+    "set": "famous",
+    "level": 4,
+    "license": "Public domain",
+    "by": "Evin Robertson",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=39"
+  },
+  {
     "title": "Gnossienne No. 1",
     "file": "gnossienne-1.mid",
     "credit": "E. Satie",
@@ -286,6 +754,42 @@
     "license": "CC BY-SA 4.0",
     "by": "Knute Snortum",
     "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2035"
+  },
+  {
+    "title": "Ballade, Op. 100 No. 15",
+    "file": "burgmuller-ballade.mid",
+    "credit": "F. Burgmüller",
+    "len": "1:23",
+    "notes": 756,
+    "set": "famous",
+    "level": 5,
+    "license": "Public domain",
+    "by": "Bas Wassink",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=227"
+  },
+  {
+    "title": "Åse's Death, Op. 46 No. 2",
+    "file": "grieg-ases-death.mid",
+    "credit": "E. Grieg",
+    "len": "3:36",
+    "notes": 746,
+    "set": "famous",
+    "level": 5,
+    "license": "Public domain",
+    "by": "Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=246"
+  },
+  {
+    "title": "Sonata in G major, Op. 49 No. 2, Minuet",
+    "file": "beethoven-49-2-minuet.mid",
+    "credit": "L. van Beethoven",
+    "len": "2:41",
+    "notes": 1280,
+    "set": "famous",
+    "level": 5,
+    "license": "Public domain",
+    "by": "Stelios Samelis",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=777"
   },
   {
     "title": "Für Elise",
@@ -370,6 +874,30 @@
     "license": "CC BY-SA 3.0",
     "by": "Alejandro Sierra",
     "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=998"
+  },
+  {
+    "title": "Sonata in G major, Op. 49 No. 2, 1st movement",
+    "file": "beethoven-49-2-allegro.mid",
+    "credit": "L. van Beethoven",
+    "len": "3:26",
+    "notes": 1626,
+    "set": "famous",
+    "level": 6,
+    "license": "Public domain",
+    "by": "Stelios Samelis",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=776"
+  },
+  {
+    "title": "Moment musical No. 3",
+    "file": "schubert-moment-musical-3.mid",
+    "credit": "F. Schubert",
+    "len": "1:57",
+    "notes": 1059,
+    "set": "famous",
+    "level": 6,
+    "license": "Public domain",
+    "by": "Claude Chaudron",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1023"
   },
   {
     "title": "Pathétique Sonata, 2nd movement",
@@ -468,6 +996,30 @@
     "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1647"
   },
   {
+    "title": "Solace",
+    "file": "joplin-solace.mid",
+    "credit": "S. Joplin",
+    "len": "4:07",
+    "notes": 2164,
+    "set": "famous",
+    "level": 8,
+    "license": "Public domain",
+    "by": "Magnus Lewis-Smith",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=482"
+  },
+  {
+    "title": "The Easy Winners",
+    "file": "joplin-easy-winners.mid",
+    "credit": "S. Joplin",
+    "len": "5:04",
+    "notes": 2524,
+    "set": "famous",
+    "level": 8,
+    "license": "Public domain",
+    "by": "Tom Harke",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=352"
+  },
+  {
     "title": "Maple Leaf Rag",
     "file": "maple-leaf-rag.mid",
     "credit": "S. Joplin",
@@ -490,6 +1042,18 @@
     "license": "Public domain",
     "by": "Mutopia Project",
     "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=535"
+  },
+  {
+    "title": "Wedding Day at Troldhaugen, Op. 65 No. 6",
+    "file": "grieg-wedding-day.mid",
+    "credit": "E. Grieg",
+    "len": "6:07",
+    "notes": 3828,
+    "set": "famous",
+    "level": 9,
+    "license": "Public domain",
+    "by": "David Whipple",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=781"
   },
   {
     "title": "Moonlight Sonata, 3rd movement",
