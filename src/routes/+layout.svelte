@@ -5,12 +5,15 @@
   import type { Snippet } from 'svelte';
   import { registerSW } from 'virtual:pwa-register';
   import { beforeNavigate } from '$app/navigation';
+  import { page } from '$app/state';
   import { initDevice } from '#lib/device.svelte.ts';
   import { initTyping, input } from '#lib/input.svelte.ts';
   import { listen } from '#lib/listen.svelte.ts';
+  import { metaFor } from '#lib/meta.ts';
   import { go } from '#lib/nav.ts';
+  import { songTitle } from '#lib/names.svelte.ts';
   import { player } from '#lib/player.svelte.ts';
-  import { addPractice, importFile, loadSongIndex } from '#lib/store.svelte.ts';
+  import { addPractice, importFile, loadSongIndex, songAt } from '#lib/store.svelte.ts';
   import { checkForUpdate, inAndroidApp, installUpdate, update } from '#lib/updater.svelte.ts';
   import Quick from '#ui/Quick.svelte';
   let { children }: { children: Snippet } = $props();
@@ -20,6 +23,11 @@
   // caches left behind by the first version of the app
   if ('caches' in window) void caches.keys().then(ks => ks.filter(k => /^piano-practice-v\d+$/.test(k)).forEach(k => caches.delete(k)));
   beforeNavigate(({ from, to }) => { if (from?.route.id !== to?.route.id) listen.stop(); });
+
+  $effect(() => {
+    const id = /^\/(songs|play)\/./.test(page.url.pathname) ? songAt(page.params.id ?? '') : undefined;
+    document.title = metaFor(page.url.pathname, id ? { title: songTitle(id) } : undefined).title;
+  });
 
   // practice time: only while something is being played
   $effect(() => {

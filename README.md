@@ -157,19 +157,19 @@ keytool -genkeypair -keystore release.keystore -alias pianopractice -keyalg RSA 
 Keep a copy of the keystore somewhere safe: lose it and you must uninstall the app to switch keys.
 Without the secrets each build gets a random key, so uninstall the old app before installing a new one.
 
-`icon/` holds the launcher icon layers. `src-tauri/` is the Rust shell, `android-overlay/` the Kotlin that `scripts/patch-android.mjs` copies
+`icon/` holds the launcher icon layers; the website uses `static/icon.svg` and the PNG files next to it. `src-tauri/` is the Rust shell, `android-overlay/` the Kotlin that `scripts/patch-android.mjs` copies
 into the generated project, `npm run stage` builds the pages into `app-dist/`.
 
-## Keeping it out of search engines
+## Search engines
 
-The app is marked non-indexable in three ways:
+The landing page, the songs, the course and the exercises may be indexed. The server writes a title, a description, a
+canonical address and a preview picture (`static/og.png`) into each page (`src/lib/server/seo.ts`), and lists them in
+`/sitemap.xml`. Your own data (Today, Progress, Settings), the playing screens and the API send `X-Robots-Tag: noindex`.
 
-- `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">` in `src/app.html`
-- `robots.txt` disallowing everything (search engines and the common AI crawlers)
-- an `X-Robots-Tag` header on every page and API answer
+Songs from `SONGS_DIR` are never named in any of this. They are still open to anyone who has the address of the site.
+`/robots.txt` also asks crawlers that collect text to train AI to stay away.
 
-These are requests that well-behaved crawlers honour; they don't stop anyone who has the URL. If the
-site must be genuinely private, add HTTP basic auth (or similar) at the web server as well.
+If pages still answer with `noindex`, look for an `X-Robots-Tag` added by the proxy in front (Coolify, Traefik, Cloudflare).
 
 ## About the bundled MIDI files
 

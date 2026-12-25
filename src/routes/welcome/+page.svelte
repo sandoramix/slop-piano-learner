@@ -1,7 +1,6 @@
 <script lang="ts">
   // What this is, for someone who has never seen it. The piano at the top is the real practice screen.
   import { onDestroy } from 'svelte';
-  import { asset } from '$app/paths';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import { LESSONS, nextLesson } from '#lib/curriculum.ts';
   import { DRILLS } from '#lib/catalog.ts';
@@ -13,6 +12,7 @@
   import { allSongs, lessonDone, openSong, prefs } from '#lib/store.svelte.ts';
   import { pcName } from '#lib/util.ts';
   import { APK_URL, AUTHOR_URL, offerApk } from '#lib/updater.svelte.ts';
+  import Brand from '#ui/Brand.svelte';
   import Preview from '#ui/Preview.svelte';
   import Row from '#ui/Row.svelte';
   import SongRow from '#ui/SongRow.svelte';
@@ -34,7 +34,7 @@
 </script>
 
 <div class="page">
-  <header><a class="brand" href={href('welcome')}><img src={asset('icon.svg')} alt="" width="30" height="30"> Klaviatura</a><a class="btn" href={href('today')}>Open the app</a></header>
+  <header><Brand /><a class="btn" href={href('today')}>Open the app</a></header>
 
   <section class="hero">
     <h1>Learn piano by playing it</h1>
@@ -80,7 +80,7 @@
 
 <style>
   .page { max-width: 1160px; margin: 0 auto; padding: 0 var(--pad) 72px; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(56px, 9vw, 104px); }
-  header { display: flex; justify-content: space-between; align-items: center; padding: calc(16px + env(safe-area-inset-top)) 0 0; margin-bottom: calc(-1 * clamp(20px, 5vw, 64px)); } .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; } .brand img { border-radius: 7px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: calc(16px + env(safe-area-inset-top)) 0 0; margin-bottom: calc(-1 * clamp(20px, 5vw, 64px)); } header :global(.brand) { padding-left: 0; }
   .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px 48px; align-items: end; } h1 { font-size: clamp(2.4rem, 5.6vw, 4.25rem); line-height: 1.02; letter-spacing: -.035em; } .hero p { font-size: 1.125rem; color: var(--muted); } .hero .row { margin-top: 20px; }
   h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); letter-spacing: -.02em; line-height: 1.12; }
   .try { margin-top: calc(-1 * clamp(28px, 5vw, 68px)); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); } .try :global(.stage) { height: clamp(300px, 46vh, 460px); }

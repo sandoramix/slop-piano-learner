@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
         maximumFileSizeToCacheInBytes: 4e6,
         generateSW: {
           globPatterns: ['client/**/*.{js,css,html,svg,woff2,json,glb,webmanifest}', 'client/songs/*.mid', 'prerendered/**/*.html'],
-          navigateFallback: '/', navigateFallbackDenylist: [/\/api\//],
+          navigateFallback: '/', navigateFallbackDenylist: [/\/api\//, /\.(txt|xml|png)$/],
         },
       }),
     ],

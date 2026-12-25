@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3a74"/><stop offset="1" stop-color="#10142b"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <!-- a K of piano keys: a white key, gold for the right hand in the place of the black key, blue for the left -->
+  <path d="M132 112h40a10 10 0 0 1 10 10v128a12 12 0 0 0 12 12h40a10 10 0 0 1 10 10v108a20 20 0 0 1-20 20h-92a20 20 0 0 1-20-20V132a20 20 0 0 1 20-20z" fill="#fbfaf6"/>
+  <path d="M206 238V192L268 122H392L292 238z" fill="#ffc21a" stroke="#ffc21a" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M268 274V312L334 390H398L304 274z" fill="#5b9bff" stroke="#5b9bff" stroke-width="20" stroke-linejoin="round"/>
+</svg>
