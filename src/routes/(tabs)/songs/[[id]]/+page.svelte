@@ -13,7 +13,7 @@
   import { page } from '$app/state';
   import { pathOf } from '#lib/slug.ts';
   import { go, href } from '#lib/nav.ts';
-  import { addMelody, allSongs, importFile, levelOf, levelWord, prefs, removeSong, songAt, songInfo, songs, type Group, type Kin, type SongInfo } from '#lib/store.svelte.ts';
+  import { addMelody, allSongs, importFiles, levelOf, levelWord, prefs, removeSong, songAt, songInfo, songs, type Group, type Kin, type SongInfo } from '#lib/store.svelte.ts';
   import { plural } from '#lib/util.ts';
   const arg = $derived(page.params.id ?? ''), asked = $derived(songAt(arg));
   // links from before songs had short names
@@ -38,9 +38,10 @@
   // next to the list, the song that plays also opens, so its hands can be watched. On a phone the list stays.
   const single = matchMedia('(max-width: 640px), (max-width: 860px) and (min-height: 481px)');
   const show = (id: string) => { if (!single.matches) void goto(href('songs', id), { replace: true, reset: false }); };
-  async function open(f?: File) {
-    if (!f) return; error = '';
-    try { go('play', await importFile(f)); } catch (e: any) { error = `“${f.name}” could not be imported. ${e.message}`; add = true; }
+  async function open(files: File[]) {
+    if (!files.length) return; error = '';
+    const r = await importFiles(files); error = r.error;
+    if (error) add = true; else if (r.ids.length === 1) go('play', r.ids[0]); else { add = false; q = ''; }
   }
   function type() { try { go('play', addMelody(name.trim(), melody)); } catch (e: any) { error = e.message; } }
 </script>
@@ -61,15 +62,15 @@
   {/snippet}
   <Song {id} onremove={id.startsWith('l:') ? () => (removing = songInfo(id)!) : undefined} />
 </Split>
-<input type="file" bind:this={file} accept=".mid,.midi,.mxl,.musicxml,.xml" hidden onchange={e => { open(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }}>
+<input type="file" bind:this={file} accept=".mid,.midi,.mxl,.musicxml,.xml" multiple hidden onchange={e => { void open([...e.currentTarget.files ?? []]); e.currentTarget.value = ''; }}>
 
 <Dialog bind:open={add} title="Add a song">
   {#if error}<p class="err" role="alert">{error}</p>{/if}
   {#if inAndroidApp()}<SiteSongs />{/if}
   <section class="panel">
     <h3>From a file</h3>
-    <p class="small muted">MusicXML (.musicxml, .mxl) is best: it keeps both hands and printed fingerings. MIDI (.mid) works too. You can also drop a file anywhere on the page.</p>
-    <div><button class="go" onclick={() => file.click()}>Choose file</button></div>
+    <p class="small muted">MusicXML (.musicxml, .mxl) is best: it keeps both hands and printed fingerings. MIDI (.mid) works too. Pick one or many. You can also drop files anywhere on the page.</p>
+    <div><button class="go" onclick={() => file.click()}>Choose files</button></div>
     <p class="small muted">On MuseScore.com, open a score, press Download and pick MusicXML or MIDI. In MuseScore Studio, use File, Export. Songs stay in this browser.</p>
     <p class="small">Free scores: <a href="https://www.mutopiaproject.org/cgibin/make-table.cgi?Instrument=Piano" target="_blank" rel="noopener">Mutopia (piano)</a>, <a href="https://musescore.com/sheetmusic?instrument=2&license=public_domain" target="_blank" rel="noopener">MuseScore, public domain</a>, <a href="https://commons.wikimedia.org/w/index.php?search=filemime%3Aaudio%2Fmidi&ns6=1" target="_blank" rel="noopener">Wikimedia Commons</a>.</p>
   </section>

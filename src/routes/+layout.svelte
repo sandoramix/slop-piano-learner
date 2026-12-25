@@ -13,7 +13,7 @@
   import { go } from '#lib/nav.ts';
   import { songTitle } from '#lib/names.svelte.ts';
   import { player } from '#lib/player.svelte.ts';
-  import { addPractice, importFile, loadSongIndex, songAt } from '#lib/store.svelte.ts';
+  import { addPractice, importFiles, loadSongIndex, songAt } from '#lib/store.svelte.ts';
   import { checkForUpdate, inAndroidApp, installUpdate, update } from '#lib/updater.svelte.ts';
   import Quick from '#ui/Quick.svelte';
   let { children }: { children: Snippet } = $props();
@@ -42,8 +42,9 @@
 
   let over = $state(0), dropError = $state('');
   async function drop(e: DragEvent) {
-    e.preventDefault(); over = 0; const f = e.dataTransfer?.files[0]; if (!f) return;
-    try { go('play', await importFile(f)); } catch (x: any) { dropError = `“${f.name}” could not be imported. ${x.message}`; }
+    e.preventDefault(); over = 0; const files = [...e.dataTransfer?.files ?? []]; if (!files.length) return;
+    const r = await importFiles(files); dropError = r.error;
+    if (r.ids.length === 1) go('play', r.ids[0]); else if (r.ids.length) go('songs');
   }
 </script>
 
@@ -52,7 +53,7 @@
 {@render children()}
 
 <Quick />
-{#if over}<div class="drop">Drop a MusicXML or MIDI file to add it</div>{/if}
+{#if over}<div class="drop">Drop MusicXML or MIDI files to add them</div>{/if}
 {#if dropError}<div class="toast" role="alert"><span>{dropError}</span><button onclick={() => (dropError = '')}>Close</button></div>{/if}
 {#if update.tag && !update.hidden}
   <div class="toast"><span>{update.message || (update.ready ? `Version ${update.tag} is ready to install.` : `Version ${update.tag} is available.`)}</span>

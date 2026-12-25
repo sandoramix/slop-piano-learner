@@ -4,7 +4,7 @@ const CYR: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g
 const made = new Map<string, string>();
 export function slug(id: string) { let s = made.get(id); if (s === undefined) made.set(id, s = make(id)); return s; }
 const make = (id: string) => (id.startsWith('l:') ? 'my ' : '').concat(id.slice(2)).normalize('NFC').toLowerCase()
-  .replace(/[Ѐ-ӿ]/g, c => CYR[c] ?? c).replace(/♭/g, '-flat').replace(/♯|(?<=[a-g])#/g, '-sharp').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f'’ʼ]/g, '')
+  .replace(/[Ѐ-ӿ]/g, c => CYR[c] ?? c).replace(/♭/g, '-flat').replace(/♯|(?<=[a-g])#/g, '-sharp').replace(/ß/g, 'ss').replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f'’ʼ]/g, '')
   .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
 
 const owner = new Map<string, string>();

@@ -222,15 +222,24 @@ export function saveSong(sc: Score): string {
   prefs.section = 'mine'; nameSongs(); return 'l:' + sc.title;
 }
 export function removeSong(id: string) { delete songs.mine[id.slice(2)]; delete progress.songs[id]; write(LIB_KEY, $state.snapshot(songs.mine)); nameSongs(); }
-export async function importFile(file: File): Promise<string> {
+export async function importFile(file: File, taken?: Set<string>): Promise<string> {
   const buf = new Uint8Array(await file.arrayBuffer());
   let sc: Score;
   if (String.fromCharCode(...buf.subarray(0, 4)) === 'MThd') sc = parseMIDI(buf);
   else if (buf[0] === 0x50 && buf[1] === 0x4b) sc = parseMusicXML(readMXL(buf));
   else sc = parseMusicXML(new TextDecoder('utf-8').decode(buf));
   if (!sc.notes.length) throw new Error('There are no notes in this file.');
-  if (!sc.title) sc.title = file.name.replace(/\.[^.]+$/, '');
+  // several files at once often share a title inside, such as 'Piano'
+  if (!sc.title || taken?.has(sc.title)) sc.title = file.name.replace(/\.[^.]+$/, '');
+  taken?.add(sc.title);
   return saveSong(sc);
+}
+/** One file or many. Those that cannot be read are named, the others are kept. */
+export async function importFiles(files: Iterable<File>): Promise<{ ids: string[]; error: string }> {
+  const ids: string[] = [], bad: string[] = [], taken = new Set<string>();
+  for (const f of files) try { ids.push(await importFile(f, taken)); } catch (e: any) { bad.push(`“${f.name}” could not be imported. ${e.message}`); }
+  const more = bad.length > 3 ? ` And ${bad.length - 3} more.` : '';
+  return { ids, error: bad.slice(0, 3).join(' ') + more };
 }
 export const addMelody = (title: string, notes: string) => saveSong(simpleScore(title || 'My melody', notes));
 
