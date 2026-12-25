@@ -3,7 +3,8 @@
   import { SIGHT_LEVELS } from '../lib/generate';
   import { href } from '../lib/router.svelte';
   import { dayKey, daysAgo, lessonDone, minutesOn, prefs, progress, streak } from '../lib/store.svelte';
-  import { noteName, plural } from '../lib/util';
+  import { plural } from '../lib/util';
+  import { sayNote, songTitle } from '../lib/names.svelte';
   import Stars from '../ui/Stars.svelte';
 
   const days = $derived(Array.from({ length: 28 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 27 + i); return { key: dayKey(d), min: minutesOn(daysAgo(27 - i)), notes: progress.days[dayKey(d)]?.notes ?? 0, text: d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) }; }));
@@ -13,7 +14,7 @@
   const hist = $derived(progress.sight.hist.slice(-40));
   let hs = $state<number | null>(null);
   const px = (i: number) => (hist.length < 2 ? 50 : 1 + i / (hist.length - 1) * 98), py = (l: number) => 96 - (l - 1) / 9 * 92;
-  const weak = $derived(Object.entries(progress.drills).filter(([k, d]) => k.startsWith('read:') && d.n >= 2 && (d.ok < 0.8 || d.ms > 4000)).sort((a, b) => a[1].ok - b[1].ok || b[1].ms - a[1].ms).slice(0, 6).map(([k, d]) => ({ n: noteName(+k.split(':')[2]), h: k.split(':')[1], ok: d.ok, ms: d.ms })));
+  const weak = $derived(Object.entries(progress.drills).filter(([k, d]) => k.startsWith('read:') && d.n >= 2 && (d.ok < 0.8 || d.ms > 4000)).sort((a, b) => a[1].ok - b[1].ok || b[1].ms - a[1].ms).slice(0, 6).map(([k, d]) => ({ n: sayNote(+k.split(':')[2]), h: k.split(':')[1], ok: d.ok, ms: d.ms })));
   const empty = $derived(!Object.keys(progress.days).length && !songs.length && !LESSONS.some(l => lessonDone(l.id)));
 </script>
 <div class="page">
@@ -51,7 +52,7 @@
     </div>
   </section>
   {#if songs.length}<section class="panel stack"><h2>Songs</h2><ul class="weak">
-    {#each songs as [id, s] (id)}<li><a href={href('play', id)}><b>{id.slice(2)}</b></a><span class="small muted num">{plural(s.plays, 'run')}{s.best ? `, best ${Math.round(s.best * 100)}% at ${Math.round(s.speed * 100)}% speed` : ''}</span><Stars n={s.stars} /></li>{/each}</ul></section>{/if}
+    {#each songs as [id, s] (id)}<li><a href={href('play', id)}><b>{songTitle(id)}</b></a><span class="small muted num">{plural(s.plays, 'run')}{s.best ? `, best ${Math.round(s.best * 100)}% at ${Math.round(s.speed * 100)}% speed` : ''}</span><Stars n={s.stars} /></li>{/each}</ul></section>{/if}
   <p class="muted">{LESSONS.filter(l => lessonDone(l.id)).length} of {LESSONS.length} lessons done. Everything is stored in this browser only; <a href={href('settings')}>make a backup</a> now and then.</p>
   {/if}
 </div>

@@ -4,7 +4,7 @@
   import Piano from '@lucide/svelte/icons/piano';
   import { gateOf, input } from '../lib/input.svelte';
   import { prefs } from '../lib/store.svelte';
-  import { noteName } from '../lib/util';
+  import { sayNote } from '../lib/names.svelte';
 </script>
 
 <section class="panel stack">
@@ -39,7 +39,7 @@
 </section>
 
 <p class="small muted">No piano nearby? Click the keys on screen, or use the computer keyboard: A S D F G H J K are white keys from C, W E T Y U the black ones. Comma and full stop change the octave.</p>
-<p aria-live="off">Heard now: <b class="num">{input.heard.length ? input.heard.slice(0, 8).map(noteName).join(' ') : 'nothing'}</b></p>
+<p aria-live="off">Heard now: <b class="num">{input.heard.length ? input.heard.slice(0, 8).map(sayNote).join(' ') : 'nothing'}</b></p>
 
 <style>
   .meter { position: relative; flex: 1; min-width: 120px; height: 12px; border-radius: 6px; background: var(--soft); overflow: hidden; }

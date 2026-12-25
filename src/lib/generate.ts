@@ -74,7 +74,7 @@ export function scaleScore(o: ScaleOpts): Score {
   };
   const name = (minor ? MINOR_KEYS : KEYS)[o.pc], t = SCALE_TYPES.find(s => s.id === o.type)!.name;
   return music({
-    title: `${name} ${t.toLowerCase()}`, bpm: o.bpm, key: o.type === 'chromatic' ? 0 : fifthsOf(o.pc, minor),
+    title: `{${name}} ${t.toLowerCase()}`, bpm: o.bpm, key: o.type === 'chromatic' ? 0 : fifthsOf(o.pc, minor),
     R: o.hands !== 'L' ? line('R') : undefined, L: o.hands !== 'R' ? line('L') : undefined,
   });
 }
@@ -125,7 +125,7 @@ export function progressionScore(id: string, pc: number, pattern: 'block' | 'bro
     let b = 36 + root; if (b < 40) b += 12;
     L.push(`${noteName(b)}:w |`);
   }
-  return music({ title: `${p.name} in ${KEYS[pc]}`, bpm, key: MAJ_FIFTHS[pc], R: R.join(' '), L: L.join(' ') });
+  return music({ title: `${p.name} in {${KEYS[pc]}}`, bpm, key: MAJ_FIFTHS[pc], R: R.join(' '), L: L.join(' ') });
 }
 const dist = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0);
 

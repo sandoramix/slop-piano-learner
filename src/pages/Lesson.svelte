@@ -15,9 +15,11 @@
   import { go } from '../lib/router.svelte';
   import { music } from '../lib/score';
   import { finishLesson, markDone, progress } from '../lib/store.svelte';
-  import { noteName, parseNote, pcName } from '../lib/util';
+  import { say, sayPc, tell } from '../lib/names.svelte';
+  import { parseNote, pcName } from '../lib/util';
   import type { Mark } from '../lib/draw/keys';
   import { T } from '../lib/draw/theme';
+  import Celebrate from '../ui/Celebrate.svelte';
   import InputButton from '../ui/InputButton.svelte';
   import Keyboard, { fromText } from '../ui/Keyboard.svelte';
   import Sheet from '../ui/Sheet.svelte';
@@ -80,27 +82,28 @@
     <InputButton />
   </header>
   {#if finished}
-    <div class="end"><Stars n={finished} size={44} /><h1>{lesson.title}: done</h1><p class="muted">It comes back for a short review in a few days, so it sticks.</p>
-      <div class="row">{#if after}<button class="go big" onclick={() => go('lesson', after.id)}>Next: {after.title}</button>{/if}<button class="big" onclick={() => go('today')}>Back to today</button></div></div>
+    <Celebrate />
+    <div class="end"><Stars n={finished} size={44} /><h1>{tell(lesson.title)}: done</h1><p class="muted">It comes back for a short review in a few days, so it sticks.</p>
+      <div class="row">{#if after}<button class="go big" onclick={() => go('lesson', after.id)}>Next: {tell(after.title)}</button>{/if}<button class="big" onclick={() => go('today')}>Back to today</button></div></div>
   {:else if step}
     {#key i}
     <div class={['body', { playing: step.k === 'play' }]}>
       {#if step.k === 'say'}
-        <div class="text"><h1>{step.h}</h1>{#each step.p as p (p)}<p class="lead">{p}</p>{/each}</div>
+        <div class="text"><h1>{tell(step.h)}</h1>{#each step.p as p (p)}<p class="lead">{tell(p)}</p>{/each}</div>
         {#if step.music}<div class="panel paper"><Sheet score={music(step.music)} scale={1.25} /></div>{/if}
         {#if step.keys}{@const k = fromText(step.keys)}<div class="kbd"><Keyboard marks={k.marks} hands={k.hands} lo={k.lo} hi={k.hi} labels="all" minKeys={24} /></div>{/if}
       {:else if step.k === 'find'}
-        <div class="text"><h1>{step.h}</h1>
-          <p class="ask" aria-live="polite">{#each step.ask as a, k (k)}<span class={{ ok: k < found, cur: k === found }}>{a}</span>{/each}</p>
-          <p class="muted">{done ? 'All found.' : wrong !== null ? `That was ${noteName(wrong).slice(0, -1)}. The right keys are marked now.` : `Play ${step.ask[found]}.`}</p></div>
+        <div class="text"><h1>{tell(step.h)}</h1>
+          <p class="ask" aria-live="polite">{#each step.ask as a, k (k)}<span class={{ ok: k < found, cur: k === found }}>{say(a)}</span>{/each}</p>
+          <p class="muted">{done ? 'All found.' : wrong !== null ? `That was ${sayPc(wrong)}. The right keys are marked now.` : `Play ${say(step.ask[found])}.`}</p></div>
         <div class="kbd"><Keyboard marks={findMarks} lo={48} hi={83} labels="none" /></div>
       {:else if step.k === 'quiz'}
-        <div class="text"><h1>{step.q}</h1></div>
+        <div class="text"><h1>{tell(step.q)}</h1></div>
         {#if step.music}<div class="panel paper small-paper"><Sheet score={music(step.music)} scale={1.5} /></div>{/if}
-        <div class="answers">{#each step.a as a, k (a)}<button class={['big', { on: answer === k && k === step.ok, no: answer === k && k !== step.ok }]} onclick={() => pickAnswer(k)}>{a}</button>{/each}</div>
-        <p class="lead" aria-live="polite">{answer === step.ok ? step.why : answer >= 0 ? 'Not that one. Try again.' : ''}</p>
+        <div class="answers">{#each step.a as a, k (a)}<button class={['big', { on: answer === k && k === step.ok, no: answer === k && k !== step.ok }]} onclick={() => pickAnswer(k)}>{tell(a)}</button>{/each}</div>
+        <p class="lead" aria-live="polite">{answer === step.ok ? tell(step.why) : answer >= 0 ? 'Not that one. Try again.' : ''}</p>
       {:else}
-        <div class="text side"><h1>{step.h}</h1><p>{step.tip}</p>
+        <div class="text side"><h1>{tell(step.h)}</h1><p>{tell(step.tip)}</p>
           <div class="row">
             {#if step.timed || !player.running}<button class={{ go: !done }} onclick={() => { if (player.result) player.restart(); player.toggle(); }}>{#if player.result}<RotateCcw size={18} /> Again{:else}<Play size={18} /> {player.running ? 'Pause' : 'Start'}{/if}</button>{/if}
             <button onclick={listen}><Volume size={18} /> Listen</button>
@@ -129,10 +132,10 @@
   .lead { font-size: clamp(1.1rem, 2.4vw, 1.3rem); }
   .paper { flex: none; } .small-paper { max-width: 360px; }
   .kbd { flex: none; border-radius: 10px; overflow: hidden; }
-  .ask { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 800; font-size: 1.5rem; } .ask span { min-width: 2em; text-align: center; padding: 4px 8px; border-radius: 10px; background: var(--soft); color: var(--muted); } .ask .cur { background: var(--mark); color: #18211e; } .ask .ok { background: var(--ok); color: var(--surface); }
+  .ask { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 800; font-size: 1.5rem; } .ask span { min-width: 2em; text-align: center; padding: 4px 8px; border-radius: 10px; background: var(--soft); color: var(--muted); } .ask .cur { background: var(--go); color: var(--on-go); } .ask .ok { background: var(--ok); color: var(--surface); }
   .answers { display: flex; flex-wrap: wrap; gap: 10px; } .no { border-color: var(--bad); color: var(--bad); }
   .fb { color: var(--ok); }
   footer { display: flex; align-items: center; gap: 10px; padding: 10px var(--pad); } footer span { flex: 1; }
-  .end { flex: 1; display: grid; place-content: center; justify-items: start; gap: 16px; padding: var(--pad); }
+  .end { position: relative; z-index: 5; flex: 1; display: grid; place-content: center; justify-items: start; gap: 16px; padding: var(--pad); }
   @media (max-height: 480px) { .playing .text p { display: none; } footer { padding-block: 4px; } footer .big { min-height: 40px; } }
 </style>

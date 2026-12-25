@@ -5,6 +5,7 @@
   import Dialog from '../ui/Dialog.svelte';
   import Seg from '../ui/Seg.svelte';
   import Stars from '../ui/Stars.svelte';
+  import { say, songTitle } from '../lib/names.svelte';
   import { go, href } from '../lib/router.svelte';
   import { difficulty } from '../lib/score';
   import { addMelody, allSongs, importFile, progress, removeSong, songs, type SongInfo } from '../lib/store.svelte';
@@ -15,7 +16,7 @@
   const lv = (s: SongInfo) => s.level ?? difficulty(s.notes, s.sec);
   const word = (n: number) => (n <= 3 ? 'Easy' : n <= 6 ? 'Medium' : 'Hard');
   const shown = $derived(allSongs().filter(s => {
-    const n = lv(s), hay = (s.title + ' ' + (s.credit ?? '')).toLowerCase();
+    const n = lv(s), hay = (s.title + ' ' + songTitle(s.id) + ' ' + (s.credit ?? '')).toLowerCase();
     return q.toLowerCase().split(/\s+/).every(w => hay.includes(w)) && (level === 'all' || word(n) === { easy: 'Easy', mid: 'Medium', hard: 'Hard' }[level]);
   }));
   const groups = $derived((['mine', 'classics', 'bundled'] as const).map(g => ({ g, name: { mine: 'Yours', classics: 'Learn these first', bundled: 'More songs' }[g], list: shown.filter(s => s.group === g).sort((a, b) => g === 'classics' ? lv(a) - lv(b) : 0) })).filter(x => x.list.length));
@@ -41,7 +42,7 @@
           {@const log = progress.songs[s.id]}
           <li>
             <a href={href('play', s.id)}>
-              <span class="t"><b>{s.title}</b><span class="small muted">{s.credit ?? ''}</span></span>
+              <span class="t"><b>{songTitle(s.id)}</b><span class="small muted">{s.credit ?? ''}</span></span>
               <span class="small muted num m">{fmtTime(s.sec)}</span><span class="small m lv">{word(lv(s))}</span>
               <span class="st">{#if log?.plays}<Stars n={log.stars} />{/if}</span>
             </a>
@@ -64,7 +65,7 @@
   </section>
   <section class="panel stack">
     <h3>Type a melody</h3>
-    <label class="stack small">Notes, one beat each<textarea bind:value={melody} placeholder="C4 E4 G4 C5 G4 E4 C4"></textarea></label>
+    <label class="stack small">Notes, one beat each<textarea bind:value={melody} placeholder={['C4', 'E4', 'G4', 'C5', 'G4', 'E4', 'C4'].map(say).join(' ')}></textarea></label>
     <div class="row"><input type="text" placeholder="Name" aria-label="Name" bind:value={name}><button disabled={!melody.trim()} onclick={type}>Add melody</button></div>
   </section>
 </Dialog>

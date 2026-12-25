@@ -1,20 +1,22 @@
-/* One look for the whole app. Colour carries meaning: orange = right hand, blue = left hand,
-   green = correct / go, yellow = "you are here". Everything else stays neutral. */
+/* A concert stage: ruby velvet and warm light. Colour also carries meaning: amber = right hand,
+   blue = left hand, green = correct. Ruby is the app itself: what to press, where you are. */
 :root {
   --font: "Atkinson Hyperlegible Next Variable", system-ui, "Segoe UI", sans-serif;
-  --bg: #e9ece6; --surface: #fbfcf9; --stage: #f6f7f3; --soft: #dfe3db; --line: #c3cac0; --ink: #18211e; --muted: #56625d;
-  --right: #c7430f; --left: #1b62ad; --on-hand: #fff; --ok: #14724a; --bad: #b3261e; --mark: #e8b007;
-  --go: #14523f; --on-go: #fff; --right-soft: #f6ded3; --left-soft: #d8e5f3; --ok-soft: #d3e8dc;
-  --key-white: #fffefa; --key-black: #23292b; --key-line: #a9b0a6; --key-ink: #5d6762;
-  --r: 10px; --pad: clamp(14px, 3vw, 28px); --shadow: 0 10px 36px rgb(24 33 30 / .18);
+  --bg: #fff3ee; --surface: #fff; --stage: #fff8f6; --soft: #f9ddd6; --line: #e2b6b9; --ink: #2b0a14; --muted: #76495a;
+  --right: #b34700; --left: #1560bd; --on-hand: #fff; --ok: #0f7a4c; --bad: #b3261e; --mark: #e0245e; --star: #f0a000;
+  --go: #c8123f; --on-go: #fff; --right-soft: #ffe3c7; --left-soft: #d9e8fb; --ok-soft: #d2efdf;
+  --hero: radial-gradient(90% 150% at 88% -10%, #ff7a4d 0%, transparent 60%), linear-gradient(115deg, #8f0b35, #d3173f 65%, #e8323c);
+  --key-white: #fffdfa; --key-black: #2a161c; --key-line: #c4a9ab; --key-ink: #7b5b63;
+  --r: 12px; --pad: clamp(14px, 3vw, 28px); --shadow: 0 12px 40px rgb(120 10 40 / .22);
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #101614; --surface: #1a2220; --stage: #0c1110; --soft: #26302d; --line: #3a4742; --ink: #edf1ec; --muted: #a0ada7;
-  --right: #ff8f5e; --left: #72b4ff; --on-hand: #11100e; --ok: #5fd39c; --bad: #ff8a80; --mark: #f5c838;
-  --go: #6ed3a7; --on-go: #08201a; --right-soft: #45291d; --left-soft: #1f344b; --ok-soft: #1d3b2e;
-  --key-white: #e9ebe4; --key-black: #1b2021; --key-line: #878f88; --key-ink: #58625d;
-  --shadow: 0 10px 40px rgb(0 0 0 / .55);
+  --bg: #17070d; --surface: #2a101a; --stage: #0e0408; --soft: #3d1a27; --line: #653447; --ink: #fff0ea; --muted: #d3a5ab;
+  --right: #ffb23e; --left: #62b6ff; --on-hand: #1c0a05; --ok: #52e0a0; --bad: #ff8d80; --mark: #ff4f7e; --star: #ffc545;
+  --go: #ff5470; --on-go: #2b0310; --right-soft: #4d2f12; --left-soft: #1c3557; --ok-soft: #153f30;
+  --hero: radial-gradient(90% 150% at 88% -10%, #ff6a45 0%, transparent 58%), linear-gradient(115deg, #5c0626, #a80f38 65%, #c9213c);
+  --key-white: #fff6ef; --key-black: #1d0d13; --key-line: #a98f8f; --key-ink: #7b5b63;
+  --shadow: 0 12px 44px rgb(0 0 0 / .6);
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }

@@ -20,6 +20,7 @@ export interface Prefs {
   kb: 'fit' | 'zoom' | 'follow';
   kbSize: 'full' | 'small' | 'mini';
   labels: 'all' | 'c' | 'none';
+  names: 'doremi' | 'cyr' | 'letters';           // see names.svelte.ts
   noteText: 'fing' | 'names' | 'none';
   hands: boolean; ribbon: boolean; sheetFingers: boolean;
   calm: boolean; clef: 'auto' | 'R' | 'L'; staff: boolean;
@@ -30,7 +31,7 @@ export interface Prefs {
   goal: number;                                  // minutes a day
 }
 const DEFAULTS: Prefs = {
-  theme: 'auto', view: 'falling', kb: 'fit', kbSize: 'full', labels: 'c', noteText: 'fing',
+  theme: 'auto', view: 'falling', kb: 'fit', kbSize: 'full', labels: 'c', names: 'doremi', noteText: 'fing',
   hands: true, ribbon: true, sheetFingers: false,
   calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   clef: 'auto', staff: true, inst: 'piano', volume: 100,

@@ -1,6 +1,7 @@
 // The keyboard seen from above, with hands on it: where they are, where they go next, and how to get there.
 import { describeMove, type Move, type Pose } from '../hands';
-import { clamp, isBlack, keyX, noteName, type Hand } from '../util';
+import { sayNote, sayPc } from '../names.svelte';
+import { clamp, isBlack, keyX, type Hand } from '../util';
 import { handColor, pill, prep, rr, T } from './theme';
 
 /** Which part of the keyboard is visible, in white-key units. */
@@ -42,19 +43,19 @@ export function drawKeys(cv: HTMLCanvasElement, s: KeysScene, withHands: boolean
     }
     if (!black) { g.strokeStyle = T.keyLine; g.lineWidth = 1; g.stroke(); }
     if (down && !mk) { g.globalAlpha = 0.55; g.fillStyle = T.mark; g.fill(); g.globalAlpha = 1; }
-    const isC = m % 12 === 0, name = !black && (s.labels === 'all' && w >= 15 ? noteName(m).slice(0, w < 22 ? 1 : 3) : s.labels !== 'none' && isC ? noteName(m) : '');
+    const isC = m % 12 === 0, name = !black && (s.labels === 'all' && w >= 15 ? (w < 34 ? sayPc(m) : sayNote(m)) : s.labels !== 'none' && isC ? sayNote(m) : '');
     if (mk?.label && !withHands) {
       g.fillStyle = mk.kind === 'ahead' ? (black ? '#fff' : T.keyInk) : T.onHand; g.font = `800 ${clamp(kw * 0.62, 10, 18)}px ${T.font}`;
-      g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(mk.label, x + kw / 2, h - kh * 0.07);
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic'; if (mk.label.length > 1) g.font = `800 ${clamp(kw * 1.3 / mk.label.length, 9, 17)}px ${T.font}`; g.fillText(mk.label, x + kw / 2, h - kh * 0.07);
     } else if (name) {
-      g.fillStyle = mk && mk.kind !== 'ahead' ? T.onHand : T.keyInk; g.font = `600 ${clamp(w * 0.42, 9, 13)}px ${T.font}`;
+      g.fillStyle = mk && mk.kind !== 'ahead' ? T.onHand : T.keyInk; g.font = `600 ${clamp(Math.min(w * 0.42, w * 1.45 / name.length), 8, 13)}px ${T.font}`;
       g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(name, x + kw / 2, kh - 5);
     }
   };
   for (let m = first; m <= last; m++) if (!isBlack(m)) paint(m, false);
   for (let m = first; m <= last; m++) if (isBlack(m)) paint(m, true);
-  g.fillStyle = T.R; // the felt strip where keys meet the case
-  g.globalAlpha = 0.9; g.fillRect(0, 0, W, 2); g.globalAlpha = 1;
+  g.fillStyle = T.felt; // the felt strip where keys meet the case
+  g.globalAlpha = 0.9; g.fillRect(0, 0, W, 4); g.globalAlpha = 1;
   if (!withHands) return;
   // ghosts first, so the real hands stay on top
   for (const h of s.hands) if (h.next && !h.dim) paintHand(g, h.next.pose, h.hand, s.cam, W, H, kh, 'ghost', 0.25 + 0.5 * h.next.near);

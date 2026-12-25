@@ -35,6 +35,7 @@ For GitHub Pages, set Settings → Pages → Source to **GitHub Actions**. `.git
   - One hand at a time, any range of bars, loop with rising tempo, trouble bars marked, three arrangement levels, octave shift, metronome.
 - **Practice**: scales and arpeggios in every key with standard fingering, chords and inversions, progressions, sight reading that adapts its level, note reading, rhythm tapping, ear training, free play with chord names, scale lights and recording to MIDI.
 - **Progress**: practice time, reading level, weak notes, results per song.
+- Notes are called Do Re Mi, До Ре Мі or C D E: Settings → Display → Note names.
 - Works offline once loaded, installs on phones, light and dark theme, backup to a file.
 
 Keys: Space plays and pauses, ← → step through notes, with Shift through bars. The letters A to K

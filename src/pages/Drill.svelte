@@ -7,6 +7,7 @@
   import type { Score } from '../lib/score';
   import { logDrill, markDone, progress } from '../lib/store.svelte';
   import type { Hand } from '../lib/util';
+  import { tell } from '../lib/names.svelte';
   import PlayerView from '../ui/PlayerView.svelte';
   import Chords from './drills/Chords.svelte';
   import Ear from './drills/Ear.svelte';
@@ -48,10 +49,10 @@
 {#if generated}
   {#if ready}{#key round}
     {#if kind === 'sight'}
-      <PlayerView {title} test onback={back} onresult={result}>
+      <PlayerView title={tell(title)} test onback={back} onresult={result}>
         {#snippet after()}<p>{said}</p><div class="row"><button class="go" onclick={load}>Next piece</button><button onclick={back}>Stop here</button></div>{/snippet}
       </PlayerView>
-    {:else}<PlayerView {title} onback={back} onresult={result} />{/if}
+    {:else}<PlayerView title={tell(title)} onback={back} onresult={result} />{/if}
   {/key}{/if}
 {:else if kind === 'reading'}<Reading clef={a || 'both'} />
 {:else if kind === 'chords'}<Chords set={a || 'triads'} />

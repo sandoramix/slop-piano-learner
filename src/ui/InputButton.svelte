@@ -3,11 +3,11 @@
   import Piano from '@lucide/svelte/icons/piano';
   import Plug from '@lucide/svelte/icons/plug';
   import { input } from '../lib/input.svelte';
-  import { noteName } from '../lib/util';
+  import { sayNote } from '../lib/names.svelte';
   import Dialog from './Dialog.svelte';
   import InputPanel from './InputPanel.svelte';
   let open = $state(false);
-  const heard = $derived(input.heard.slice(0, 4).map(noteName).join(' '));
+  const heard = $derived(input.heard.slice(0, 4).map(sayNote).join(' '));
 </script>
 <button class={{ on: input.listening }} onclick={() => (open = true)} title="Microphone and keyboard">
   {#if input.midi.length}<Piano size={20} />{:else if input.mic === 'on'}<Mic size={20} />{:else}<Plug size={20} />{/if}

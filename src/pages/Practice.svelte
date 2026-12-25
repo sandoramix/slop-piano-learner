@@ -1,5 +1,6 @@
 <script lang="ts">
   import { KEYS, MINOR_KEYS, PROGRESSIONS, SCALE_TYPES, SIGHT_LEVELS, type ScaleType } from '../lib/generate';
+  import { say } from '../lib/names.svelte';
   import { go } from '../lib/router.svelte';
   import { progress } from '../lib/store.svelte';
   let s = $state({ type: 'major' as ScaleType, pc: 0, hands: 'both', oct: 1, contrary: false }), p = $state({ id: 'pop', pc: 0, pat: 'block' }), clef = $state('both'), set = $state('basic'), rl = $state(1);
@@ -10,14 +11,14 @@
 {/snippet}
 {#snippet scales()}
   <select bind:value={s.type} aria-label="Pattern">{#each SCALE_TYPES as t (t.id)}<option value={t.id}>{t.name}</option>{/each}</select>
-  <select bind:value={s.pc} aria-label="Key">{#each s.type === 'minor' || s.type === 'arpm' ? MINOR_KEYS : KEYS as k, i (i)}<option value={i}>{k}</option>{/each}</select>
+  <select bind:value={s.pc} aria-label="Key">{#each s.type === 'minor' || s.type === 'arpm' ? MINOR_KEYS : KEYS as k, i (i)}<option value={i}>{say(k)}</option>{/each}</select>
   <select bind:value={s.hands} aria-label="Hands"><option value="both">Both hands</option><option value="R">Right hand</option><option value="L">Left hand</option></select>
   {#if s.type !== 'five'}<select bind:value={s.oct} aria-label="Octaves"><option value={1}>1 octave</option><option value={2}>2 octaves</option></select>{/if}
   {#if s.hands === 'both' && s.type !== 'five'}<label class="row small"><input type="checkbox" bind:checked={s.contrary}> Hands move apart</label>{/if}
 {/snippet}
 {#snippet progs()}
   <select bind:value={p.id} aria-label="Progression">{#each PROGRESSIONS as x (x.id)}<option value={x.id}>{x.name}: {x.about}</option>{/each}</select>
-  <select bind:value={p.pc} aria-label="Key">{#each KEYS as k, i (k)}<option value={i}>{k}</option>{/each}</select>
+  <select bind:value={p.pc} aria-label="Key">{#each KEYS as k, i (k)}<option value={i}>{say(k)}</option>{/each}</select>
   <select bind:value={p.pat} aria-label="Pattern"><option value="block">Block chords</option><option value="broken">Broken chords</option></select>
 {/snippet}
 {#snippet clefs()}<select bind:value={clef} aria-label="Clef"><option value="both">Both clefs</option><option value="R">Treble clef</option><option value="L">Bass clef</option></select>{/snippet}

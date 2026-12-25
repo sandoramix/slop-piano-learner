@@ -5,6 +5,7 @@
   import { logDrill, markDone, weakest } from '../../lib/store.svelte';
   import type { Mark } from '../../lib/draw/keys';
   import { T } from '../../lib/draw/theme';
+  import { say } from '../../lib/names.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
   import Shell from './Shell.svelte';
 
@@ -29,7 +30,7 @@
   const marks = $derived(new Map<number, Mark>(good || shown ? q.notes.map((n, i) => [n, { color: good ? T.ok : T.R, label: String(chordFingers(q.notes.length, q.inv, 'R')[i]), kind: 'target' as const }]) : []));
 </script>
 <Shell title="Chords" {right} {total}>
-  <p class="name">{chordName(q.pc, q.type)}</p>
+  <p class="name">{say(chordName(q.pc, q.type))}</p>
   <p class="lead">{CHORD_TYPES[q.type].name}, {['root position', 'first inversion', 'second inversion'][q.inv]}</p>
   <p class="muted" aria-live="polite">{good ? 'Right.' : wrong ? `Not quite. ${q.inv ? 'Check which note is lowest.' : 'Try again, or show it.'}` : 'Play it with any hand, in any octave.'}</p>
   <div class="row"><button onclick={() => (shown = true)}>Show me</button><button onclick={() => playPhrase(q.notes.map(midi => ({ midi, t: 0, d: 1.2 })))}>Hear it</button></div>

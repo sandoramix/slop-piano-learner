@@ -2,9 +2,10 @@
   import { input } from '../../lib/input.svelte';
   import { music } from '../../lib/score';
   import { logDrill, weakest } from '../../lib/store.svelte';
-  import { noteName, pcName, type Hand } from '../../lib/util';
+  import { noteName, type Hand } from '../../lib/util';
   import type { Mark } from '../../lib/draw/keys';
   import { T } from '../../lib/draw/theme';
+  import { sayPc } from '../../lib/names.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
   import Sheet from '../../ui/Sheet.svelte';
   import Shell from './Shell.svelte';
@@ -29,7 +30,7 @@
 <Shell title="Read notes" {right} {total}>
   <h1>Play this note</h1>
   <div class="card panel"><Sheet {score} scale={1.9} staves={[hand]} /></div>
-  <p class="say" aria-live="polite">{good ? `Yes, ${pcName(midi)}` : missed !== null ? `That was ${pcName(missed)}. This one is ${pcName(midi)}.` : ' '}</p>
+  <p class="say" aria-live="polite">{good ? `Yes, ${sayPc(midi)}` : missed !== null ? `That was ${sayPc(missed)}. This one is ${sayPc(midi)}.` : ' '}</p>
   {#snippet keys()}<Keyboard {marks} lo={40} hi={81} labels="c" />{/snippet}
 </Shell>
 <style>.card { width: min(340px, 100%); } .say { font-size: 1.25rem; font-weight: 700; min-height: 1.6em; }</style>

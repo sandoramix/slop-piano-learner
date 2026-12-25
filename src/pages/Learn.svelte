@@ -2,6 +2,7 @@
   import { COURSE, nextLesson, LESSONS } from '../lib/curriculum';
   import { href } from '../lib/router.svelte';
   import { lessonDone, progress } from '../lib/store.svelte';
+  import { tell } from '../lib/names.svelte';
   import Stars from '../ui/Stars.svelte';
   const next = $derived(nextLesson(lessonDone)), done = $derived(LESSONS.filter(l => lessonDone(l.id)).length);
 </script>
@@ -9,11 +10,11 @@
   <div class="stack"><h1>Learn</h1><p class="muted">{done ? `${done} of ${LESSONS.length} lessons done.` : `${LESSONS.length} short lessons, from the first note to your own music.`} Go in order, or open any lesson you need.</p></div>
   {#each COURSE as u, i (u.title)}
     <section>
-      <div><h2>{i + 1}. {u.title}</h2><p class="muted small">{u.about}</p></div>
+      <div><h2>{i + 1}. {u.title}</h2><p class="muted small">{tell(u.about)}</p></div>
       <ul class="panel">
         {#each u.lessons as l (l.id)}
           <li><a href={href('lesson', l.id)}>
-            <span class="tx"><b>{l.title}</b><span class="small muted">{l.goal}</span></span>
+            <span class="tx"><b>{tell(l.title)}</b><span class="small muted">{tell(l.goal)}</span></span>
             {#if lessonDone(l.id)}<Stars n={progress.lessons[l.id].stars} />{:else if l === next}<span class="btn go">Start</span>{:else}<span class="small muted num">{l.min} min</span>{/if}
           </a></li>
         {/each}

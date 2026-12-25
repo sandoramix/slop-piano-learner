@@ -5,6 +5,7 @@
   import { dayKey, exportBackup, importBackup, prefs } from '../lib/store.svelte';
   import { APK_URL, appVersion, checkForUpdate, inAndroidApp, offerApk, REPO_URL } from '../lib/updater.svelte';
   import InputPanel from '../ui/InputPanel.svelte';
+  import { say, sayNote, type NameStyle } from '../lib/names.svelte';
   import Seg from '../ui/Seg.svelte';
   let file: HTMLInputElement, note = $state(''), bad = $state(false), checked = $state('');
   function save() {
@@ -23,7 +24,8 @@
   </div></section>
   <section class="stack"><h2>Display</h2><div class="panel stack">
     <div class="field"><span>Theme</span><Seg label="Theme" value={prefs.theme} options={[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']] as const} onpick={v => (prefs.theme = v)} /></div>
-    <label class="field">Names on keys <select bind:value={prefs.labels}><option value="all">All white keys</option><option value="c">Only C</option><option value="none">None</option></select></label>
+    <div class="field"><span>Note names<br><span class="small muted">The number is the octave: {sayNote(60)} is the middle one</span></span><Seg label="Note names" value={prefs.names} options={[['doremi', 'Do Re Mi'], ['cyr', 'До Ре Мі'], ['letters', 'C D E']] as const} onpick={(v: NameStyle) => (prefs.names = v)} /></div>
+    <label class="field">Names on keys <select bind:value={prefs.labels}><option value="all">All white keys</option><option value="c">Only {say('C')}</option><option value="none">None</option></select></label>
     <label class="field">Hands on the keyboard <input type="checkbox" bind:checked={prefs.hands}></label>
     <label class="field">Clefs on the sheet <select bind:value={prefs.clef}><option value="auto">Automatic</option><option value="R">Treble only</option><option value="L">Bass only</option></select></label>
     <label class="field">Less motion <input type="checkbox" bind:checked={prefs.calm}></label>

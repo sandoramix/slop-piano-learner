@@ -4,9 +4,10 @@
   import { CHORD_TYPES, type ChordType } from '../../lib/generate';
   import { input } from '../../lib/input.svelte';
   import { logDrill, progress, weakest } from '../../lib/store.svelte';
-  import { clamp, noteName, pick } from '../../lib/util';
+  import { clamp, pick } from '../../lib/util';
   import type { Mark } from '../../lib/draw/keys';
   import { T } from '../../lib/draw/theme';
+  import { sayPc } from '../../lib/names.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
   import Shell from './Shell.svelte';
 
@@ -53,7 +54,7 @@
     <button class="big" onclick={() => playPhrase(phrase)}><Volume size={22} /> Play again</button>
     {#if kind === 'melody'}
       <p class="lead num" aria-live="polite">{won ? 'Right.' : wrong !== null && !got ? 'Start again from the first note.' : `${got} of ${phrase.length}`}</p>
-      {#if wrong !== null}<button class="plain" onclick={() => { total++; next(); }}>Skip ({phrase.map(n => noteName(n.midi).slice(0, -1)).join(' ')})</button>{/if}
+      {#if wrong !== null}<button class="plain" onclick={() => { total++; next(); }}>Skip ({phrase.map(n => sayPc(n.midi)).join(' ')})</button>{/if}
     {:else}
       <div class="ans">{#each pool as k (k)}<button class={['big', { on: picked && k === cur, no: picked === k && k !== cur }]} onclick={() => answer(k)}>{label(k)}</button>{/each}</div>
       <p class="lead" aria-live="polite">{!picked ? '' : picked === cur ? 'Right.' : `It was: ${label(cur).toLowerCase()}. Listen once more.`}</p>

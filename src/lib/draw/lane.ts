@@ -3,12 +3,31 @@ import { describeMove, type HandPlan } from '../hands';
 import { player } from '../player.svelte';
 import { prefs } from '../store.svelte';
 import { barAt, type Note } from '../score';
-import { byT, byT0, clamp, isBlack, keyX, lb, noteName, type Hand } from '../util';
+import { sayPc } from '../names.svelte';
+import { byT, byT0, clamp, isBlack, keyX, lb, type Hand } from '../util';
 import { keyBox, px, type Cam } from './keys';
 import { handColor, pill, prep, rr, T } from './theme';
 
 const PPS = 150;                       // pixels per second of music
 const SP = 58, BH = 46;                // free mode: row spacing and block height
+
+// light that flies up from a key when it was the right one
+interface Spark { x: number; y: number; vx: number; vy: number; born: number; r: number; color: string }
+let sparks: Spark[] = [], lastFrame = 0; const lit = new Map<number, number>();
+function drawSparks(g: CanvasRenderingContext2D, cam: Cam, W: number, H: number) {
+  const now = performance.now(), dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
+  for (const [m, f] of player.flashes) {
+    if (f.kind !== 'good' || lit.get(m) === f.until) continue; lit.set(m, f.until);
+    const x = px(cam, W, keyX(m)), hand = player.current().find(n => n.midi === m)?.hand ?? (keyX(m) < cam.x0 + cam.n / 2 ? 'L' : 'R');
+    for (let i = 0; i < 14; i++) sparks.push({ x: x + (Math.random() - 0.5) * 18, y: H - 2, vx: (Math.random() - 0.5) * 190, vy: -90 - Math.random() * 230, born: now, r: 1.5 + Math.random() * 2.5, color: i % 3 ? handColor(hand) : T.mark });
+  }
+  sparks = sparks.filter(s => now - s.born < 750).slice(-240);
+  for (const s of sparks) {
+    s.vy += 330 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    g.globalAlpha = 1 - (now - s.born) / 750; g.fillStyle = s.color; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
 
 export function drawLane(cv: HTMLCanvasElement, cam: Cam) {
   const p = prep(cv), sc = player.score; if (!p || !sc) return;
@@ -52,12 +71,13 @@ export function drawLane(cv: HTMLCanvasElement, cam: Cam) {
     const [kx, kw] = keyBox(cam, W, n.midi), x = kx + 1, w = Math.max(4, kw - 2);
     if (x > W || x + w < 0) return;
     g.globalAlpha = alpha; g.fillStyle = n.state === 2 ? T.muted : n.state === 1 && player.mode !== 'demo' ? T.ok : handColor(n.hand);
-    rr(g, x, y0, w, h - 1.5, Math.min(7, w * 0.3)); g.fill();
+    if (now && !prefs.calm) { g.shadowColor = handColor(n.hand); g.shadowBlur = 26; }
+    rr(g, x, y0, w, h - 1.5, Math.min(7, w * 0.3)); g.fill(); g.shadowBlur = 0;
     if (isBlack(n.midi)) { g.globalAlpha = alpha * 0.25; g.fillStyle = '#000'; g.fill(); }
     if (now) { g.globalAlpha = 1; g.strokeStyle = T.ink; g.lineWidth = 2.5; rr(g, x, y0, w, h - 1.5, Math.min(7, w * 0.3)); g.stroke(); }
     if (prefs.noteText !== 'none' && w >= 11 && h >= 14) {
-      const text = prefs.noteText === 'names' ? noteName(n.midi).slice(0, w < 22 ? (isBlack(n.midi) ? 2 : 1) : 3) : String(n.f || '');
-      g.globalAlpha = Math.min(1, alpha + 0.25); g.fillStyle = T.onHand; g.font = `800 ${clamp(w * 0.62, 10, 17)}px ${T.font}`;
+      const text = prefs.noteText === 'names' ? sayPc(n.midi) : String(n.f || '');
+      g.globalAlpha = Math.min(1, alpha + 0.25); g.fillStyle = T.onHand; g.font = `800 ${clamp(text.length > 1 ? w * 1.4 / text.length : w * 0.62, 8, 17)}px ${T.font}`;
       g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(text, x + w / 2, Math.min(y0 + h, H) - 6);
     }
   };
@@ -74,7 +94,7 @@ export function drawLane(cv: HTMLCanvasElement, cam: Cam) {
     const inside = n.t >= startT - 1e-3 && n.t < endT - 1e-3;
     block(n, y1 - h, h, rl !== 'play' ? 0.3 : !inside ? 0.25 : n.state ? 0.55 : 1, cur.has(n));
   }
-  g.globalAlpha = 1;
+  g.globalAlpha = 1; if (!prefs.calm) drawSparks(g, cam, W, H);
   if (player.running && pos < startT - 0.02 && player.lead > 1.05) {                  // count-in, in beats
     const b = sc.beats.length > 1 ? sc.beats[1].t - sc.beats[0].t : 0.6, n = Math.round(player.lead / b), k = clamp(n - Math.ceil((startT - pos) / b) + 1, 1, n);
     g.fillStyle = T.ink; g.font = `800 ${Math.min(110, H * 0.34)}px ${T.font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(k), W / 2, H / 2);

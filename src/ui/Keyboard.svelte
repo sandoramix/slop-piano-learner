@@ -2,6 +2,7 @@
   import type { HandView, Mark } from '../lib/draw/keys';
   import { fingerAll } from '../lib/fingering';
   import { planHand } from '../lib/hands';
+  import { say } from '../lib/names.svelte';
   import { music } from '../lib/score';
   import { handColor } from '../lib/draw/theme';
   import { N, type Hand } from '../lib/util';
@@ -10,7 +11,7 @@
   export function fromText(keys: string): { marks: Map<number, Mark>; hands: HandView[]; lo: number; hi: number } {
     const marks = new Map<number, Mark>(), hands: HandView[] = [], all: number[] = [];
     const items = keys.split(' ').map(t => { const [n, h] = t.split('/'); return { name: n, midi: N(n), hand: h[0] as Hand, f: +h[1] || 0 }; });
-    items.forEach(i => { marks.set(i.midi, { color: handColor(i.hand), label: i.f ? String(i.f) : i.name.slice(0, -1), kind: 'target' }); all.push(i.midi); });
+    items.forEach(i => { marks.set(i.midi, { color: handColor(i.hand), label: i.f ? String(i.f) : say(i.name.slice(0, -1)), kind: 'target' }); all.push(i.midi); });
     for (const h of ['L', 'R'] as Hand[]) {
       const m = items.filter(i => i.hand === h && i.f);
       if (!m.length || new Set(m.map(i => i.f)).size !== m.length) continue;

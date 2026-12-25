@@ -23,10 +23,14 @@ export const byT = (x: { t: number }) => x.t;
 export const byT0 = (x: { t0: number }) => x.t0;
 
 const LETTER: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-/** "F#4" -> 66, null when it is not a note. */
+const SYLLABLE: Record<string, number> = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11, до: 0, ре: 2, мі: 4, ми: 4, фа: 5, соль: 7, ля: 9, сі: 11, си: 11 };
+/** "F#4", "Fa#4" or "Фа#4" -> 66, null when it is not a note. */
 export function parseNote(tok: string): number | null {
   const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(tok);
-  if (!m) return null;
+  if (!m) {
+    const s = /^(\p{L}+?)([#♯b♭]?)(-?\d)$/u.exec(tok.toLowerCase()), pc = s ? SYLLABLE[s[1]] : undefined;
+    return s && pc !== undefined ? (parseInt(s[3]) + 1) * 12 + pc + (/[#♯]/.test(s[2]) ? 1 : s[2] ? -1 : 0) : null;
+  }
   return (parseInt(m[3]) + 1) * 12 + LETTER[m[1].toUpperCase()] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
 }
 export const N = (s: string) => {

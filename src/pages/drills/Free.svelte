@@ -7,9 +7,10 @@
   import { input } from '../../lib/input.svelte';
   import { parseMIDI, writeMIDI } from '../../lib/midi';
   import { saveSong } from '../../lib/store.svelte';
-  import { dropOvertones, fmtTime, noteName, pcName } from '../../lib/util';
+  import { dropOvertones, fmtTime, pcName } from '../../lib/util';
   import type { Mark } from '../../lib/draw/keys';
   import { T } from '../../lib/draw/theme';
+  import { say, sayNote } from '../../lib/names.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
   import Shell from './Shell.svelte';
 
@@ -38,11 +39,11 @@
   function keep() { try { const sc = parseMIDI(writeMIDI(take)); sc.title = name(); saveSong(sc); msg = 'Saved in Songs.'; } catch (e: any) { msg = e.message; } }
 </script>
 <Shell title="Free play">
-  <p class="name">{chord || (playing.length ? playing.slice(0, 6).map(m => noteName(m)).join(' ') : ' ')}</p>
-  <p class="muted">{chord ? playing.map(noteName).join(' ') : 'Play a chord and its name appears here.'}</p>
+  <p class="name">{(chord && say(chord)) || (playing.length ? playing.slice(0, 6).map(sayNote).join(' ') : ' ')}</p>
+  <p class="muted">{chord ? playing.map(sayNote).join(' ') : 'Play a chord and its name appears here.'}</p>
   <div class="row mid">
     <label class="row">Light up <select bind:value={scale}><option value="none">nothing</option><option value="pentatonic">pentatonic</option><option value="major">major</option><option value="minor">minor</option><option value="blues">blues</option></select></label>
-    {#if scale !== 'none'}<label class="row">in <select bind:value={root}>{#each KEYS as k, i (k)}<option value={i}>{k}</option>{/each}</select></label>{/if}
+    {#if scale !== 'none'}<label class="row">in <select bind:value={root}>{#each KEYS as k, i (k)}<option value={i}>{say(k)}</option>{/each}</select></label>{/if}
     <button class={{ on: metro }} aria-pressed={metro} onclick={() => (metro = !metro)}>Metronome</button>
     <label class="row"><input type="number" min="30" max="240" value={bpm} onchange={e => (bpm = Math.max(30, Math.min(240, +e.currentTarget.value || 80)))} aria-label="Beats per minute"> bpm</label>
   </div>

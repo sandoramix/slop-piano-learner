@@ -22,7 +22,9 @@
   import { player, type Mode, type Result } from '../lib/player.svelte';
   import { barAt, partsOf } from '../lib/score';
   import { prefs, progress } from '../lib/store.svelte';
-  import { byT, lb, noteName, plural } from '../lib/util';
+  import { byT, lb, plural } from '../lib/util';
+  import { sayNote } from '../lib/names.svelte';
+  import Celebrate from './Celebrate.svelte';
   import Dialog from './Dialog.svelte';
   import InputButton from './InputButton.svelte';
   import Seg from './Seg.svelte';
@@ -103,13 +105,14 @@
     <Stage view={test ? 'sheet' : prefs.view} blind={test} />
     {#if player.result && !player.loop}
       {@const r = player.result}{@const bad = worst(r.errs)}
+      {#if r.stars >= 2}<Celebrate />{/if}
       <div class="result" role="status">
         <div class="stack">
           <div class="row"><Stars n={r.stars} size={30} /><h2>{verdict(r)}</h2></div>
           {#if r.mode === 'along'}
             <p class="num">{r.hit} of {plural(r.total, 'note')} hit{r.wrong ? `, ${r.wrong} wrong` : ''}. {r.hit ? timing(r) : ''}</p>
           {:else}
-            <p class="num">{r.hit} of {plural(r.total, 'step')} without a wrong key.{#if r.mode === 'wait' && r.stars >= 2 && !test} Play it <b>In time</b> for the third star.{/if}</p>
+            <p class="num">{r.hit} of {plural(r.total, 'step')} without a wrong key.{#if r.mode === 'wait' && r.stars >= 2 && !test}{' '}Play it <b>In time</b> for the third star.{/if}</p>
           {/if}
           {#if after}{@render after(r)}{:else}
             <div class="row">
@@ -203,7 +206,7 @@
       {#each moves as m (m.hand + m.seg)}
         <li><button onclick={() => practiseMove(m)}>
           <span class="dot {m.hand}"></span>
-          <span><b>{describeMove(m)}</b><br><span class="small muted num">{m.hand === 'R' ? 'Right' : 'Left'}, bar {barAt(player.score!, m.t) + 1}: {noteName(m.from.midi)} with {m.from.f}, then {noteName(m.to.midi)} with {m.to.f}{m.times > 1 ? ` (${m.times} times)` : ''}</span></span>
+          <span><b>{describeMove(m)}</b><br><span class="small muted num">{m.hand === 'R' ? 'Right' : 'Left'}, bar {barAt(player.score!, m.t) + 1}: {sayNote(m.from.midi)} with {m.from.f}, then {sayNote(m.to.midi)} with {m.to.f}{m.times > 1 ? ` (${m.times} times)` : ''}</span></span>
         </button></li>
       {/each}
     </ul>
