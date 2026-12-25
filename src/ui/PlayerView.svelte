@@ -254,12 +254,12 @@
   header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px 12px 8px 8px; }
   header > button { grid-area: 1 / 1; justify-self: start; } .title { grid-area: 1 / 1; margin-left: 48px; min-width: 0; display: grid; line-height: 1.3; } .title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .modes { grid-column: 2; } .right { grid-column: 3; display: flex; justify-content: flex-end; gap: 6px; }
-  .fb { position: absolute; z-index: 2; left: 50%; top: 10px; translate: -50% 0; padding: 4px 14px; border-radius: var(--r); background: var(--surface); font-weight: 600; white-space: nowrap; } .fb:empty { display: none; } .fb.good { color: var(--ok); } .fb.bad { color: var(--bad); } .fb.early, .fb.late { color: var(--right); }
+  .fb { position: absolute; z-index: 2; left: 50%; top: 10px; translate: -50% 0; padding: 4px 14px; border-radius: var(--r); background: var(--raise); border: 1px solid var(--line); font-weight: 600; white-space: nowrap; } .fb:empty { display: none; } .fb.good { color: var(--ok); } .fb.bad { color: var(--bad); } .fb.early, .fb.late { color: var(--right); }
   .ov { height: 44px; width: 100%; cursor: pointer; touch-action: none; flex: none; }
   .mid { flex: 1; min-height: 0; display: flex; position: relative; }
   .mid > :global(.stage) { width: 100%; }
-  .result { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .6); padding: 14px; z-index: 5; }
-  .result > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; max-width: 500px; } .result h2 { font-size: 1.4rem; }
+  .result { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(3 4 10 / .72); padding: 14px; z-index: 5; }
+  .result > div { background: var(--raise); border: 1px solid var(--edge); border-radius: 12px; padding: 24px; max-width: 500px; } .result h2 { font-size: 1.4rem; }
   footer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px 12px; border-top: 1px solid var(--line); }
   .transport, .tools { display: flex; align-items: center; gap: 6px; } .tools { justify-content: flex-end; } .transport { grid-column: 2; }
   .transport .big { min-width: 8.4em; }

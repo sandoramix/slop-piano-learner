@@ -45,7 +45,7 @@ Put it behind a web server with **https**: browsers allow the microphone and MID
 - **Landing page** (`/welcome`): what the app does, with a piano to try. Shown on the first visit; later it opens from the logo.
 - **Today**: a short daily plan: warm-up, next lesson, a review that is due, something new to read, your song. Daily goal and streak.
 - **Course**: 31 short lessons, from finding C to improvising over chords. Finished lessons come back for review after 1, 3, 7, 16, 35 and 90 days.
-- **Songs**: hear any of them from the list or its page and jump anywhere in it. Ukrainian and Slavic music (Shchedryk, folk songs, Chopin, Tchaikovsky, Rachmaninoff), famous pieces from Bach to Joplin, plus your own MusicXML (`.musicxml`, `.xml`, `.mxl`) and MIDI (`.mid`).
+- **Songs**: in sections (Course, Slavic, Famous, Extra for those from your server, Yours), with one search over all. Hear any of them from the list or its page and jump anywhere in it. Ukrainian and Slavic music (Shchedryk, folk songs, Chopin, Tchaikovsky, Rachmaninoff), famous pieces from Bach to Joplin, plus your own MusicXML (`.musicxml`, `.xml`, `.mxl`) and MIDI (`.mid`).
   - Modes: *Wait for me*, *In time* (graded on notes and timing), *No rhythm*, *Listen*.
   - Falling notes, engraved sheet music with finger numbers, or both. Click any note to go there.
   - Hands on the keys with finger numbers, as a 2D drawing or shaded 3D. Before a change of position an outline shows where the hand goes, with an arrow and a label such as "Shift 4 keys right" or "Thumb under finger 3". The coloured band in the falling notes is the area the hand covers.
@@ -54,7 +54,7 @@ Put it behind a web server with **https**: browsers allow the microphone and MID
 - **Exercises**: scales and arpeggios in every key with standard fingering, chords and inversions, progressions, sight reading that adapts its level, note reading, rhythm tapping, ear training, free play with chord names, scale lights and recording to MIDI.
 - **Progress**: practice time, reading level, weak notes, results per song.
 - Notes are called Do Re Mi, До Ре Мі or C D E: Settings → Display → Note names.
-- Works offline once loaded, installs on phones, dark purple theme whose light answers every note you play (light theme too), backup to a file, reset of saved data.
+- Works offline once loaded, installs on phones, calm dark theme (light one too), backup to a file, reset of saved data.
 
 Keys while practising: Space plays and pauses, ← → step through notes (with Shift through bars), ↓ plays the next
 notes, Enter loops the bar, Backspace starts over, 1 2 3 choose left, both or right hand, 4 5 6 the view, - and +

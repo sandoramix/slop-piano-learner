@@ -53,5 +53,5 @@
 
 <style>
   .drop { position: fixed; inset: 12px; border: 3px dashed var(--ink); border-radius: 12px; background: color-mix(in srgb, var(--bg) 90%, transparent); display: grid; place-items: center; font-size: 1.4rem; font-weight: 650; z-index: 99; pointer-events: none; text-align: center; padding: 20px; }
-  .toast { position: fixed; left: 50%; translate: -50% 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; background: var(--surface); padding: 10px 12px 10px 18px; border-radius: 12px; box-shadow: var(--shadow); z-index: 60; max-width: calc(100vw - 24px); }
+  .toast { position: fixed; left: 50%; translate: -50% 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; background: var(--raise); border: 1px solid var(--edge); padding: 10px 12px 10px 18px; border-radius: 12px; box-shadow: var(--shadow); z-index: 60; max-width: calc(100vw - 24px); }
 </style>

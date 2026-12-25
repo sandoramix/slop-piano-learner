@@ -1,6 +1,7 @@
 // Everything remembered between visits, all in this browser's localStorage: settings, imported songs, progress.
 import { asset } from '$app/paths';
 import { SITE_URL } from '$app/env/public';
+import { pathOf, setSongs } from './slug';
 import { fileAt, forgetRemote, isKept, keptList, remoteFile, remoteList } from './remote';
 import { inAndroidApp } from './updater.svelte';
 import { difficulty, handSettings, pack, simpleScore, sliceBars, unpack, type Packed, type Score } from './score';
@@ -33,6 +34,7 @@ export interface Prefs {
   midiIn: string; midiSound: boolean;
   orient: 'auto' | 'landscape'; noRotate: boolean;
   goal: number;                                  // minutes a day
+  section: Group;                                // last opened part of the song list
   site: string;                                  // Android: website the songs come from, "" = the one built in
   seen: boolean;                                 // has been past the landing page
 }
@@ -42,7 +44,7 @@ const DEFAULTS: Prefs = {
   calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   clef: 'auto', staff: true, inst: 'piano', volume: 100,
   micId: '', sens: 60, lat: 120, anyOct: false, midiIn: 'all', midiSound: false,
-  orient: 'auto', noRotate: false, goal: 15, site: '', seen: false,
+  orient: 'auto', noRotate: false, goal: 15, site: '', section: 'classics', seen: false,
 };
 const saved = read<Partial<Prefs>>(PREF_KEY, {});
 if (saved.look !== 2) { saved.look = 2; if (saved.theme === 'auto') delete saved.theme; }   // "auto" was only the old default: dark comes first now
@@ -129,7 +131,9 @@ export function markDone(id: string) {
 export const isDone = (id: string) => progress.done.day === dayKey() && progress.done.ids.includes(id);
 
 // ---------- songs ----------
-export interface SongInfo { id: string; title: string; credit?: string; group: 'mine' | 'slavic' | 'classics' | 'famous' | 'bundled'; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
+/** Sections of the song list. extra: from the server's own folder. */
+export type Group = 'classics' | 'slavic' | 'famous' | 'extra' | 'mine';
+export interface SongInfo { id: string; title: string; credit?: string; group: Group; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
 interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; level?: number; by?: string; license?: string; url?: string; own?: boolean; v?: number; from?: string }
 export const songs = $state<{ index: IndexEntry[]; mine: Record<string, Packed>; error: string }>({ index: [], mine: {}, error: '' });
 songs.mine = read<Record<string, Packed>>(LIB_KEY, {});
@@ -143,7 +147,7 @@ export async function loadSongIndex() {
   try {
     const r = await fetch(asset('songs/index.json'), { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
     const bundled: IndexEntry[] = await r.json(), have = new Set(bundled.map(e => e.title)), from = site();
-    const add = (list: IndexEntry[]) => (songs.index = [...bundled, ...list.filter(e => e.title && e.file && !have.has(e.title)).map(e => ({ ...e, from: fileAt(from!, e) }))]);
+    const add = (list: IndexEntry[]) => { songs.index = [...bundled, ...list.filter(e => e.title && e.file && !have.has(e.title)).map(e => ({ ...e, from: fileAt(from!, e) }))]; nameSongs(); };
     songs.error = ''; if (from === null) { add([]); return; }
     // the list from last time first, so a slow or unreachable website holds nothing up
     const kept = await keptList<IndexEntry>(from); add(kept ?? []);
@@ -168,17 +172,26 @@ export async function connectSite(address: string) {
   throw new Error('No songs found there. Check the address, and that the website is this app and can be reached.');
 }
 const secOf = (len?: string) => { const [m, s] = (len ?? '0:0').split(':').map(Number); return m * 60 + s; };
-export function allSongs(): SongInfo[] {
-  return [
+const library = $derived<SongInfo[]>([
     ...Object.entries(songs.mine).map(([k, p]) => ({ id: 'l:' + k, title: k, group: 'mine' as const, sec: p.measures.at(-1)?.[1] ?? 0, notes: p.notes.length })),
     ...PIECES.map(p => ({ id: 'b:' + p.title, title: p.title, credit: p.credit, group: 'classics' as const, sec: p.sec, notes: p.notes, level: p.level })),
-    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: s.set ?? ('bundled' as const), sec: secOf(s.len), notes: s.notes ?? 0, level: s.level, by: s.by, license: s.license, url: s.url })),
-  ];
+    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: s.from ? 'extra' as const : s.set ?? 'famous' as const, sec: secOf(s.len), notes: s.notes ?? 0, level: s.level, by: s.by, license: s.license, url: s.url })),
+]);
+export const allSongs = () => library;
+const nameSongs = () => setSongs(allSongs().map(s => s.id));
+nameSongs();
+/** The id of the song an address means: a short name, or the full id in older links. */
+export const songAt = (arg: string) => (allSongs().find(s => s.id === arg) ?? allSongs().find(s => pathOf(s.id) === arg))?.id;
+/** Same, waiting for the song lists if needed. An unknown name is returned as it is. */
+export async function findSong(arg: string): Promise<string> {
+  let id = songAt(arg); for (const wait of [loadSongIndex, () => refreshing]) if (!id) { await wait(); id = songAt(arg); }
+  return id ?? arg;
 }
 export const songInfo = (id: string) => allSongs().find(s => s.id === id);
 export const levelOf = (s: SongInfo) => s.level ?? difficulty(s.notes, s.sec);
 export const levelWord = (n: number) => (n <= 3 ? 'Easy' : n <= 6 ? 'Medium' : 'Hard');
 export async function openSong(id: string): Promise<Score> {
+  if (!/^[lbm]:/.test(id)) throw new Error('This song is not in the library.');
   const name = id.slice(2);
   let sc: Score;
   if (id.startsWith('m:')) {
@@ -204,9 +217,9 @@ export async function openSong(id: string): Promise<Score> {
 export function saveSong(sc: Score): string {
   songs.mine[sc.title] = pack(sc);
   if (!write(LIB_KEY, $state.snapshot(songs.mine))) { delete songs.mine[sc.title]; throw new Error('Browser storage is full. Remove a song you no longer need, then import again.'); }
-  return 'l:' + sc.title;
+  prefs.section = 'mine'; nameSongs(); return 'l:' + sc.title;
 }
-export function removeSong(id: string) { delete songs.mine[id.slice(2)]; delete progress.songs[id]; write(LIB_KEY, $state.snapshot(songs.mine)); }
+export function removeSong(id: string) { delete songs.mine[id.slice(2)]; delete progress.songs[id]; write(LIB_KEY, $state.snapshot(songs.mine)); nameSongs(); }
 export async function importFile(file: File): Promise<string> {
   const buf = new Uint8Array(await file.arrayBuffer());
   let sc: Score;

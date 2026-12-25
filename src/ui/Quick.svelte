@@ -51,11 +51,11 @@
 </dialog>
 
 <style>
-  dialog { border: 1px solid var(--line); padding: 0; background: var(--surface); color: var(--ink); border-radius: 14px; width: min(560px, calc(100vw - 20px)); margin: 9dvh auto auto; box-shadow: var(--shadow); overflow: hidden; }
-  dialog::backdrop { background: rgb(0 0 0 / .4); }
+  dialog { border: 1px solid var(--edge); padding: 0; background: var(--raise); color: var(--ink); border-radius: 14px; width: min(560px, calc(100vw - 20px)); margin: 9dvh auto auto; box-shadow: var(--shadow); overflow: hidden; }
+  dialog::backdrop { background: rgb(3 4 10 / .72); }
   .box { display: flex; flex-direction: column; max-height: min(72dvh, 560px); }
   input { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 16px 18px; font-size: 1.0625rem; width: 100%; background: none; } input:focus { outline: none; }
   ul { overflow-y: auto; padding: 6px; overscroll-behavior: contain; }
-  button { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 12px; text-align: left; font-weight: 500; padding: 9px 12px; min-height: 42px; } .at { background: var(--soft); }
+  button { width: 100%; border: 0; background: none; display: flex; align-items: center; gap: 12px; text-align: left; font-weight: 500; padding: 9px 12px; min-height: 42px; } .at, .at:hover:not(:disabled) { background: var(--pick); }
   .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .yes { color: var(--ok); font-size: .875rem; font-weight: 600; } .none { padding: 14px; }
 </style>

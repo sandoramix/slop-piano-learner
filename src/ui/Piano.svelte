@@ -24,10 +24,10 @@
 </div>
 <style>
   .piano { position: relative; width: 100%; height: 100%; overflow: hidden; }
-  i { position: absolute; inset: 0 0 auto; height: 22px; pointer-events: none; background: linear-gradient(#0a061a 0 5px, rgb(0 0 0 / .5) 5px, rgb(0 0 0 / .12) 60%, transparent); } i::before { content: ''; position: absolute; inset: 4px 0 auto; height: 1px; background: rgb(255 255 255 / .22); }
+  i { position: absolute; inset: 0 0 auto; height: 22px; pointer-events: none; background: linear-gradient(#0b0d18 0 5px, rgb(0 0 0 / .5) 5px, rgb(0 0 0 / .12) 60%, transparent); } i::before { content: ''; position: absolute; inset: 4px 0 auto; height: 1px; background: rgb(255 255 255 / .22); }
   /* light behind the hands and along the top edge of the keys: grows with the sound */
-  b { position: absolute; inset: 0; background: radial-gradient(90% 75% at 50% 100%, #7d3cf0, transparent 75%); opacity: calc(.12 + .8 * var(--e, 0)); }
-  i::after { content: ''; position: absolute; inset: 0 0 -26px; background: linear-gradient(rgb(140 80 255) 0 5px, rgb(104 52 226 / .5) 5px, rgb(104 52 226 / .16) 55%, transparent); opacity: calc(.12 + .88 * var(--e, 0)); }
+  b { position: absolute; inset: 0; background: radial-gradient(90% 75% at 50% 100%, #3f4fb8, transparent 75%); opacity: calc(.4 * var(--e, 0)); }
+  i::after { content: ''; position: absolute; inset: 0 0 -26px; background: linear-gradient(rgb(150 165 255) 0 5px, rgb(110 128 240 / .4) 5px, rgb(110 128 240 / .1) 55%, transparent); opacity: calc(.6 * var(--e, 0)); }
   .crop canvas { mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }   /* the hand fades out below the fingers */
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .over { touch-action: none; }
 </style>

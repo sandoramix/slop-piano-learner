@@ -1,7 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Plus from '@lucide/svelte/icons/plus';
   import Dialog from '#ui/Dialog.svelte';
-  import Seg from '#ui/Seg.svelte';
   import Song from '#ui/detail/Song.svelte';
   import Split from '#ui/Split.svelte';
   import SiteSongs from '#ui/SiteSongs.svelte';
@@ -10,19 +10,28 @@
   import { say, songTitle } from '#lib/names.svelte.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { pathOf } from '#lib/slug.ts';
   import { go, href } from '#lib/nav.ts';
-  import { addMelody, allSongs, importFile, levelOf, levelWord, removeSong, songInfo, songs, type SongInfo } from '#lib/store.svelte.ts';
+  import { addMelody, allSongs, importFile, levelOf, levelWord, prefs, removeSong, songAt, songInfo, songs, type Group, type SongInfo } from '#lib/store.svelte.ts';
   import { plural } from '#lib/util.ts';
-  const arg = $derived(page.params.id ?? '');
+  const arg = $derived(page.params.id ?? ''), asked = $derived(songAt(arg));
+  // links from before songs had short names
+  $effect(() => { if (asked && pathOf(asked) !== arg) void goto(href('songs', asked), { replace: true, reset: false }); });
 
   let q = $state(''), level = $state('All'), add = $state(false), error = $state(''), melody = $state(''), name = $state('');
   let file: HTMLInputElement, removing = $state<SongInfo | null>(null);
-  const shown = $derived(allSongs().filter(s => {
-    const hay = (s.title + ' ' + songTitle(s.id) + ' ' + (s.credit ?? '')).toLowerCase();
-    return q.toLowerCase().split(/\s+/).every(w => hay.includes(w)) && (level === 'All' || levelWord(levelOf(s)) === level);
-  }));
-  const groups = $derived((['mine', 'slavic', 'classics', 'famous', 'bundled'] as const).map(g => ({ g, name: { mine: 'Yours', slavic: 'Ukrainian and Slavic', classics: 'From the course', famous: 'Famous pieces', bundled: 'More songs' }[g], list: shown.filter(s => s.group === g).sort((a, b) => (g === 'mine' ? 0 : levelOf(a) - levelOf(b))) })).filter(x => x.list.length));
-  const id = $derived(songInfo(arg) ? arg : groups[0]?.list[0].id ?? 'b:Ode to Joy');
+  const NAMES: [Group, string][] = [['classics', 'Course'], ['slavic', 'Slavic'], ['famous', 'Famous'], ['extra', 'Extra'], ['mine', 'Yours']];
+  const ofLevel = $derived(allSongs().filter(s => level === 'All' || levelWord(levelOf(s)) === level));
+  const parts = $derived(NAMES.filter(([g]) => allSongs().some(s => s.group === g))), part = $derived(parts.some(p => p[0] === prefs.section) ? prefs.section : 'classics');
+  // one section at a time; a search looks in all of them
+  const words = $derived(q.toLowerCase().split(/\s+/).filter(Boolean));
+  const groups = $derived(parts.filter(([g]) => words.length || g === part).map(([g, name]) => ({ g, name, list: ofLevel.filter(s => { if (s.group !== g) return false; const hay = (s.title + ' ' + songTitle(s.id) + ' ' + (s.credit ?? '')).toLowerCase(); return words.every(w => hay.includes(w)); }).sort((a, b) => (g === 'mine' ? 0 : levelOf(a) - levelOf(b))) })).filter(x => x.list.length));
+  const count = $derived(groups.reduce((n, x) => n + x.list.length, 0));
+  // a song opened by a link shows its own section
+  $effect(() => { const s = asked && songInfo(asked); if (s) untrack(() => (prefs.section = s.group)); });
+  let top: HTMLElement;
+  function pick(g: Group) { prefs.section = g; q = ''; top.closest('.list')!.scrollTop = 0; scrollTo(0, 0); }
+  const id = $derived(asked ?? groups[0]?.list[0].id ?? 'b:Ode to Joy');
   // next to the list, the song that plays also opens, so its hands can be watched. On a phone the list stays.
   const single = matchMedia('(max-width: 640px), (max-width: 860px) and (min-height: 481px)');
   const show = (id: string) => { if (!single.matches) void goto(href('songs', id), { replace: true, reset: false }); };
@@ -35,15 +44,16 @@
 
 <Split title="Songs" page="songs" open={!!arg}>
   {#snippet tools()}
-    <div class="find"><input type="search" placeholder="Title or composer" bind:value={q} aria-label="Search songs"><button onclick={() => { error = ''; add = true; }}><Plus size={18} /> Add</button></div>
-    <Seg label="Difficulty" value={level} options={[['All', 'All'], ['Easy', 'Easy'], ['Medium', 'Medium'], ['Hard', 'Hard']] as const} onpick={v => (level = v)} />
+    <div class="find" bind:this={top}><input type="search" placeholder="Search all songs" bind:value={q} aria-label="Search songs"><button onclick={() => { error = ''; add = true; }}><Plus size={18} /> Add</button></div>
+    <nav class="parts" aria-label="Sections">{#each parts as [g, name] (g)}<button aria-pressed={!words.length && g === part} onclick={() => pick(g)}>{name}</button>{/each}</nav>
+    <div class="meta small muted"><span>{plural(count, 'song')}{words.length ? ' found' : ''}</span><select aria-label="Difficulty" bind:value={level}><option value="All">Any level</option>{#each ['Easy', 'Medium', 'Hard'] as l (l)}<option>{l}</option>{/each}</select></div>
     {#if songs.error}<p class="err small">{songs.error}</p>{/if}
   {/snippet}
   {#snippet list()}
     {#each groups as { g, name: title, list } (g)}
-      <h2 class="group">{title}</h2>
+      {#if words.length}<h2 class="group">{title}</h2>{/if}
       {#each list as s (s.id)}<SongRow {s} current={s.id === id} onplay={() => show(s.id)} />{/each}
-    {:else}<p class="none muted">No song matches. Try another word, or add the song yourself.</p>{/each}
+    {:else}<p class="none muted">No song matches. Try another word or level, or add the song yourself.</p>{/each}
   {/snippet}
   <Song {id} onremove={id.startsWith('l:') ? () => (removing = songInfo(id)!) : undefined} />
 </Split>
@@ -69,4 +79,8 @@
   <p>“{removing?.title}” and your scores for it will be deleted from this browser. {plural(removing?.notes ?? 0, 'note')}.</p>
   <div class="row"><button class="go" onclick={() => { removeSong(removing!.id); removing = null; go('songs'); }}>Remove song</button><button onclick={() => (removing = null)}>Keep it</button></div>
 </Dialog>
-<style>.find { display: flex; gap: 8px; } .find input { flex: 1; min-width: 0; } .none { padding: 12px; }</style>
+<style>
+  .parts { display: flex; margin: 4px 0 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .parts button { flex: 1; min-height: 42px; padding: 6px 8px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); } .parts button:hover { color: var(--ink); } .parts button[aria-pressed=true] { color: var(--ink); border-bottom-color: var(--go); font-weight: 650; }
+  .meta { display: flex; align-items: center; justify-content: space-between; } .meta select { min-height: 34px; padding-block: 3px; color: var(--ink); }
+  .find { display: flex; gap: 8px; } .find input { flex: 1; min-width: 0; } .none { padding: 12px; }</style>

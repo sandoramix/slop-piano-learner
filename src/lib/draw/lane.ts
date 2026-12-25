@@ -6,7 +6,7 @@ import { barAt, type Note } from '../score';
 import { sayPc } from '../names.svelte';
 import { byT, byT0, clamp, isBlack, keyX, lb, type Hand } from '../util';
 import { keyBox, px, type Cam } from './keys';
-import { calm, energy, ringing } from '../glow';
+import { calm, ringing } from '../glow';
 import { handColor, pill, prep, rr, T } from './theme';
 
 let PPS = 150;                         // pixels per second of music, less on a low screen
@@ -37,31 +37,16 @@ function drawSparks(g: CanvasRenderingContext2D, cam: Cam, W: number, H: number)
   g.globalAlpha = 1;
 }
 
-// dust in the stage light: fixed random places, moved only by time
-const DUST = Array.from({ length: 44 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.5, s: 0.012 + Math.random() * 0.03, p: Math.random() * 7 }));
-/** Purple stage light behind the notes. Each sounding key throws a beam up and a ripple out. */
+/** Each sounding key sends a short beam up. Nothing moves while it is quiet. */
 function drawLight(g: CanvasRenderingContext2D, cam: Cam, W: number, H: number) {
-  const now = performance.now(), off = calm(), e = off ? 0 : energy(now), top = H * (0.4 - 0.4 * e);
-  const wash = g.createLinearGradient(0, top, 0, H); wash.addColorStop(0, 'rgb(130 60 240 / 0)'); wash.addColorStop(1, `rgb(130 60 240 / ${0.12 + 0.3 * e})`);
-  g.fillStyle = wash; g.fillRect(0, top, W, H - top);
-  if (off) return;
-  g.save(); g.globalCompositeOperation = 'lighter';
+  if (calm()) return; const now = performance.now();
   for (const s of ringing(now)) {
     const [kx, kw] = keyBox(cam, W, s.m), x = kx + kw / 2, fade = (1 - s.age) ** 2 * s.v; if (x < -60 || x > W + 60) continue;
-    const w = kw * (0.9 + s.age * 0.9), h = H * (0.55 + 0.45 * s.age), beam = g.createLinearGradient(0, H, 0, H - h);
-    beam.addColorStop(0, `rgb(168 96 255 / ${0.55 * fade})`); beam.addColorStop(1, 'rgb(120 50 240 / 0)');
+    const w = kw * 0.75, h = H * 0.45, beam = g.createLinearGradient(0, H, 0, H - h);
+    beam.addColorStop(0, `rgb(143 156 255 / ${0.4 * fade})`); beam.addColorStop(1, 'rgb(143 156 255 / 0)');
     g.fillStyle = beam; g.beginPath(); g.moveTo(x - kw / 2, H); g.lineTo(x + kw / 2, H); g.lineTo(x + w, H - h); g.lineTo(x - w, H - h); g.closePath(); g.fill();
-    g.lineWidth = 2; g.strokeStyle = `rgb(190 140 255 / ${0.6 * fade})`;
-    for (const k of [1, 0.62]) { const r = (20 + s.age * 190) * k; g.beginPath(); g.ellipse(x, H, r, r * 0.42, 0, Math.PI, 2 * Math.PI); g.stroke(); }
   }
-  g.fillStyle = T.glow;
-  for (const d of DUST) {
-    const y = 1 - ((d.y + now / 1000 * d.s) % 1), x = d.x + Math.sin(now / 2600 + d.p) * 0.012;
-    g.globalAlpha = Math.min(1, (0.16 + 0.6 * e) * (0.6 + 0.4 * Math.sin(now / 700 + d.p)) * Math.min(1, y * 4)); g.beginPath(); g.arc(x * W, y * H, d.r * (1 + 0.7 * e), 0, 7); g.fill();
-  }
-  g.restore();
 }
-
 export function drawLane(cv: HTMLCanvasElement, cam: Cam) {
   const p = prep(cv), sc = player.score; if (!p || !sc) return;
   const { g, W, H } = p, free = player.mode === 'free', { pos, steps, startT, endT } = player;

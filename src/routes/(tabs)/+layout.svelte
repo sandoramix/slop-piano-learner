@@ -14,14 +14,12 @@
   import { href, list } from '#lib/nav.ts';
   import { quick } from '#lib/quick.svelte.ts';
   import { AUTHOR_URL } from '#lib/updater.svelte.ts';
-  import Aurora from '#ui/Aurora.svelte';
   import InputButton from '#ui/InputButton.svelte';
   let { children }: { children: Snippet } = $props();
   const NAV = [['today', 'Today', CalendarDays], ['learn', 'Course', GraduationCap], ['songs', 'Songs', Music], ['practice', 'Exercises', Dumbbell], ['progress', 'Progress', ChartNoAxesColumn]] as const;
   const at = $derived(page.route.id?.split('/')[2]);
   afterNavigate(({ to }) => { if (to?.route.id?.startsWith('/(tabs)/')) list.last = to.url.pathname; });
 </script>
-<Aurora />
 <div class="app">
   <aside>
     <a class="brand" title="What is this?" href={href('welcome')}><img src={asset('icon.svg')} alt="" width="30" height="30"><span>Piano Practice</span></a>
@@ -40,7 +38,7 @@
   .find { justify-content: flex-start; color: var(--muted); font-weight: 450; padding: 0 10px; } .find kbd { margin-left: auto; }
   nav { display: grid; gap: 2px; flex: 1; align-content: start; }
   nav a, .set { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: var(--r); text-decoration: none; font-weight: 550; color: var(--muted); }
-  nav a:hover, .set:hover { color: var(--ink); } nav a[aria-current], .set[aria-current] { color: var(--ink); background: linear-gradient(100deg, var(--pick), var(--soft)); box-shadow: var(--halo); } nav a[aria-current] :global(svg), .set[aria-current] :global(svg) { color: var(--right-ink); }
+  nav a:hover, .set:hover { color: var(--ink); background: var(--soft); } nav a[aria-current], .set[aria-current] { color: var(--ink); background: var(--pick); } nav a[aria-current] :global(svg), .set[aria-current] :global(svg) { color: var(--right-ink); }
   .foot { display: grid; gap: 6px; } .by { padding: 6px 10px 0; } .by a { color: var(--ink); }
   :global(.group) { font-size: .875rem; font-weight: 550; color: var(--muted); padding: 20px 12px 6px; }
   @media (max-width: 1100px) { .app { --side: 76px; } .brand span, .by, .find span, .find kbd { display: none; } .find { justify-content: center; } .brand { padding: 5px 11px; } nav a, .set { flex-direction: column; gap: 2px; font-size: .75rem; padding: 8px 2px; } aside { padding-inline: 6px; } .foot :global(button) { width: 100%; padding: 0; } .foot :global(.t) { display: none; } }
@@ -48,6 +46,6 @@
   @media (max-width: 640px), (max-width: 860px) and (min-height: 481px) {
     .app { display: block; padding-bottom: calc(64px + env(safe-area-inset-bottom)); } .brand, .foot, .find { display: none; }
     aside { position: fixed; inset: auto 0 0; z-index: 20; height: auto; background: var(--surface); border: 0; border-top: 1px solid var(--line); padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); }
-    nav { display: flex; } nav a { flex: 1; } nav a[aria-current] { background: none; box-shadow: none; } :global(.toast) { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+    nav { display: flex; } nav a { flex: 1; } nav a[aria-current] { background: none; color: var(--right-ink); } :global(.toast) { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
   }
 </style>

@@ -13,7 +13,6 @@
   import { allSongs, lessonDone, openSong, prefs } from '#lib/store.svelte.ts';
   import { pcName } from '#lib/util.ts';
   import { APK_URL, AUTHOR_URL, offerApk } from '#lib/updater.svelte.ts';
-  import Aurora from '#ui/Aurora.svelte';
   import Preview from '#ui/Preview.svelte';
   import Row from '#ui/Row.svelte';
   import SongRow from '#ui/SongRow.svelte';
@@ -34,7 +33,6 @@
   const first = nextLesson(lessonDone) ?? LESSONS[0], again = lessonDone(LESSONS[0].id);
 </script>
 
-<Aurora />
 <div class="page">
   <header><a class="brand" href={href('welcome')}><img src={asset('icon.svg')} alt="" width="30" height="30"> Piano Practice</a><a class="btn" href={href('today')}>Open the app</a></header>
 
@@ -85,7 +83,7 @@
   header { display: flex; justify-content: space-between; align-items: center; padding: calc(16px + env(safe-area-inset-top)) 0 0; margin-bottom: calc(-1 * clamp(20px, 5vw, 64px)); } .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; text-decoration: none; } .brand img { border-radius: 7px; }
   .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px 48px; align-items: end; } h1 { font-size: clamp(2.4rem, 5.6vw, 4.25rem); line-height: 1.02; letter-spacing: -.035em; } .hero p { font-size: 1.125rem; color: var(--muted); } .hero .row { margin-top: 20px; }
   h2 { font-size: clamp(1.5rem, 2.8vw, 2.1rem); letter-spacing: -.02em; line-height: 1.12; }
-  .try { margin-top: calc(-1 * clamp(28px, 5vw, 68px)); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 0 80px rgb(130 60 240 / .28); } .try :global(.stage) { height: clamp(300px, 46vh, 460px); }
+  .try { margin-top: calc(-1 * clamp(28px, 5vw, 68px)); border-radius: 16px; overflow: hidden; border: 1px solid var(--line); } .try :global(.stage) { height: clamp(300px, 46vh, 460px); }
   .say { max-width: none; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
   .two { display: grid; grid-template-columns: 1fr 1.5fr; gap: 24px 48px; align-items: center; } .flip { align-items: start; } .text { display: grid; gap: 14px; } .text p, dd, li { color: var(--muted); }
   .shot { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); min-height: 260px; } @media (max-width: 820px) { .shot { min-height: 0; } }
