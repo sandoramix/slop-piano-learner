@@ -19,7 +19,7 @@
   const arg = $derived(id === 'scales' ? `scales/${s.type}/${s.pc}/${s.hands}/${s.oct}/${apart ? 1 : 0}` : id === 'progressions' ? `progressions/${p.id}/${p.pc}/${p.pat}` : id === 'chords' ? 'chords/' + set : id === 'reading' ? 'reading/' + clef : id === 'rhythm' ? 'rhythm/' + rl : id.replace('-', '/'));
   const score = $derived.by((): Score | null => {
     const sc = id === 'scales' ? scaleScore({ type: s.type, pc: s.pc, hands: s.hands, octaves: s.oct, contrary: apart, bpm: 72 }) : id === 'progressions' ? progressionScore(p.id, p.pc, p.pat, 72) : null;
-    if (sc) fingerAll(sc); return sc;
+    if (sc) fingerAll(sc, false); return sc;
   });
 </script>
 <Detail kicker={d.group} title={d.title} text={d.how} piano={score ? pre : undefined}>

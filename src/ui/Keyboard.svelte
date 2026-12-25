@@ -15,7 +15,7 @@
     for (const h of ['L', 'R'] as Hand[]) {
       const m = items.filter(i => i.hand === h && i.f);
       if (!m.length || new Set(m.map(i => i.f)).size !== m.length) continue;
-      const sc = music({ [h]: `${m.map(i => i.name).join('+')}:w/${m.map(i => i.f).join(',')}` }); fingerAll(sc);
+      const sc = music({ [h]: `${m.map(i => i.name).join('+')}:w/${m.map(i => i.f).join(',')}` }); fingerAll(sc, false);
       const pose = planHand(sc, h).frames[0]?.pose; if (pose) hands.push({ hand: h, pose });
     }
     return { marks, hands, lo: Math.min(...all), hi: Math.max(...all) };

@@ -24,8 +24,8 @@ export interface HandPlan { hand: Hand; frames: Frame[]; segs: Seg[]; moves: Mov
 const IN = 0.85;                       // how far a finger may sit off its natural key, toward the hand
 const OUT = [0, 1.9, 1, 0.85, 1, 1.4]; // ... and away from it (thumb and little finger open wide)
 
-type Win = [number, number];           // allowed hand centres
-function windowOf(u: number, f: number): Win {
+export type Win = [number, number];           // allowed hand centres
+export function windowOf(u: number, f: number): Win {
   const c = u - (f - 3); // centre that puts finger f naturally on u
   if (f === 1) return [c - IN, c + OUT[1]];
   if (f === 5) return [c - OUT[5], c + IN];
@@ -34,7 +34,7 @@ function windowOf(u: number, f: number): Win {
 
 /** When the finger leaves the key. */
 export const off = (n: Note) => n.t + (n.hold ?? n.d);
-const REACH = 9.5;                     // white keys between thumb and little finger, a tenth
+export const REACH = 9.5;                     // white keys between thumb and little finger, a tenth
 /** A chord wider than the hand is rolled: keep the largest part it can cover at once, the outer side if equal. */
 function inReach(ns: Note[], dir: number): Note[] {
   const u = (n: Note) => keyX(n.midi) * dir, s = [...ns].sort((a, b) => u(b) - u(a)); if (u(s[0]) - u(s[s.length - 1]) <= REACH) return ns;

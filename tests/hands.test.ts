@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { music } from '../src/lib/score';
+import { music, type Score } from '../src/lib/score';
+import { barList, limitsOf } from '../src/lib/playable';
 import { fingerAll } from '../src/lib/fingering';
 import { describeMove, off, planHand, poseAtTime } from '../src/lib/hands';
 import { parseMIDI } from '../src/lib/midi';
 import { keyX } from '../src/lib/util';
 import { readFileSync } from 'node:fs';
 
+const limits = (sc: Score) => limitsOf(sc, { L: planHand(sc, 'L'), R: planHand(sc, 'R') });
 const up = (notes: string, hand: 'R' | 'L') => {
   const sc = music({ [hand]: notes }); fingerAll(sc); return { sc, f: sc.notes.map(n => n.f).join('') };
 };
@@ -60,8 +62,33 @@ describe('a bass note held under chords that are out of reach (Prelude in C shar
   it('the hand lets go of the bass and is on the chord in time', () => {
     for (const n of bass) { expect(off(n)).toBeLessThan(chord[0].t); expect(off(n)).toBeGreaterThan(chord[0].t - 0.8); expect(poseAtTime(plan, off(n) - 0.05)!.tips[n.f - 1].x).toBeCloseTo(keyX(n.midi), 0); }
     const p = poseAtTime(plan, chord[0].t + 0.05)!; for (const n of chord) expect(p.tips[n.f - 1].x).toBeCloseTo(keyX(n.midi), 1);
-    expect(p.tips.filter(t => t.down).length).toBe(3);
+    expect(p.tips.filter(t => t.down).length).toBe(chord.length);
   });
   it('the four staves of the ending go to the right hands', () => expect(sc.tracks.map(t => t.hand).join('')).toBe('RRLL'));
   it('no hand spreads wider than it can', () => { for (const h of ['L', 'R'] as const) for (const f of planHand(sc, h).frames) { const x = f.pose.tips.map(t => t.x); expect(Math.max(...x) - Math.min(...x)).toBeLessThan(11); } });
+});
+describe('left hand of the Ukrainian anthem', () => {
+  const sc = parseMIDI(new Uint8Array(readFileSync('static/songs/anthem-of-ukraine.mid'))); fingerAll(sc);
+  it('octaves go from the little finger to the thumb and back', () => {
+    const l = sc.notes.filter(n => n.hand === 'L');
+    for (let i = 1; i < l.length; i++) if (Math.abs(l[i].midi - l[i - 1].midi) === 12) expect([l[i].f, l[i - 1].f].sort()).toEqual([1, 5]);
+  });
+  it('has nothing two hands cannot play', () => expect(limits(sc)).toEqual([]));
+});
+describe('sharing between the hands', () => {
+  const both = (R: string, L: string) => { const sc = music({ R, L, bpm: 60 }); fingerAll(sc); return sc; };
+  const keys = (sc: Score, h: string) => sc.notes.filter(n => n.hand === h).map(n => n.midi);
+  it('one hand takes a key written for both', () => { const sc = both('C4+E4+G4', 'C3+G3+C4'); expect(keys(sc, 'L').length + keys(sc, 'R').length).toBe(6); expect(new Set([...keys(sc, 'L')].filter(k => keys(sc, 'R').includes(k))).size).toBe(0); });
+  it('hands come out from between each other', () => { const sc = both('C4+G4+C5', 'E3+E4'); expect(Math.max(...keys(sc, 'L'))).toBeLessThan(Math.min(...keys(sc, 'R'))); });
+  it('the other hand helps with a chord that is too wide', () => { const sc = both('C5+E5', 'C3+G3+C5'); expect(limits(sc)).toEqual([]); });
+  it('leaves a hand that crosses over the other alone', () => { const sc = both('E3 C5+E5', 'C5+E5 C3'); expect(sc.notes.filter(n => n.t < 0.1 && n.hand === 'L').map(n => n.midi)).toEqual([72, 76]); });
+  it('keeps the hands of a lesson', () => { const sc = music({ R: 'C4', L: 'C4' }); fingerAll(sc, false); expect(sc.notes.map(n => n.hand).sort()).toEqual(['L', 'R']); });
+});
+describe('places two hands cannot play', () => {
+  const of = (R: string, L: string, bpm = 60) => { const sc = music({ R, L, bpm }); fingerAll(sc); return limits(sc).map(l => [l.kind, l.hand, ...l.bars]); };
+  it('a chord wider than a hand', () => expect(of('G4+B4+D5+F5+A5', 'C2+E3+G3')).toEqual([['wide', 'L', 1]]));
+  it('more keys than two hands have fingers', () => expect(of('C5+E5+G5+C6+E6+G6+C7', 'C2+E2+G2+C3+E3+G3+C4').some(l => l[0] === 'many')).toBe(true));
+  it('a jump with no time for it', () => { const sc = music({ L: 'C2:s C7', bpm: 130 }); fingerAll(sc, false); expect(limits(sc).map(l => l.kind)).toEqual(['far']); });
+  it('ordinary music is fine', () => expect(of('E4 F4 G4 A4', 'C3+E3+G3:w')).toEqual([]));
+  it('lists bars shortly', () => { expect(barList([3])).toBe('Bar 3'); expect(barList([1, 2, 3, 7, 9, 10])).toBe('Bars 1 to 3, 7, 9, 10'); });
 });

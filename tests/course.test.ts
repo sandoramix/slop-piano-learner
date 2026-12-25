@@ -12,7 +12,7 @@ describe('course', () => {
       if (s.k === 'quiz') expect(s.a[s.ok]).toBeTruthy();
       if (s.k === 'say') { expect(s.p.length).toBeGreaterThan(0); s.keys?.split(' ').forEach(t => expect(t).toMatch(/^[A-G][#b]?\d\/[RL][1-5]?$/)); s.keys?.split(' ').forEach(t => N(t.split('/')[0])); }
       const m = 'music' in s ? s.music : undefined; if (!m) continue;
-      const sc = music(m); fingerAll(sc);
+      const sc = music(m); fingerAll(sc, false);
       const ends = (['R', 'L'] as const).map(h => sc.notes.filter(n => n.hand === h)).filter(x => x.length).map(x => Math.max(...x.map(n => n.t + n.d / 0.95)));
       if (s.k === 'play') {
         // both hands end in the last bar, and the written fingers survive
@@ -24,6 +24,6 @@ describe('course', () => {
   });
   it('the thumb-under lesson really shows a thumb passing under', () => {
     const s = LESSONS.find(l => l.id === 'cscale')!.steps[1]; if (s.k !== 'play') throw 0;
-    const sc = music(s.music); fingerAll(sc); expect(planHand(sc, 'R').moves.map(m => m.kind)).toEqual(['under', 'over']);
+    const sc = music(s.music); fingerAll(sc, false); expect(planHand(sc, 'R').moves.map(m => m.kind)).toEqual(['under', 'over']);
   });
 });

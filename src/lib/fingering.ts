@@ -1,45 +1,54 @@
-import { GROUP, isBlack, keyX, type Hand } from './util';
+import { clamp, GROUP, isBlack, keyX, type Hand } from './util';
+import { off, windowOf, type Win } from './hands';
+import { shareHands } from './share';
 import type { Note, Score } from './score';
 
 // fingering. Uses fingering marks from MusicXML if present, else a
 // cost-based search (dynamic programming) per hand.
 // Left hand is mirrored (pitch negated) so "higher" always means toward finger 5.
-const STRETCH = [0, 4, 6, 9, 11];                 // comfy semitone span by finger distance
-const MAXREACH = [0, 6, 9, 11, 14];               // absolute max span by finger distance (1-5 = octave+2)
+// Semitones between two fingers, [comfortable, possible], after the spans in Parncutt et al. 1997, a little wider for 2-5 and 3-5. The thumb opens far wider than the rest.
+const SPAN: Record<string, [number, number]> = { 12: [8, 10], 13: [9, 12], 14: [11, 14], 15: [12, 15], 23: [4, 6], 24: [6, 8], 25: [9, 11], 34: [3, 5], 35: [7, 8], 45: [4, 6] };
+const span = (f0: number, f1: number) => SPAN[f0 < f1 ? `${f0}${f1}` : `${f1}${f0}`];
+/** How far a span is from the way the fingers lie by themselves. */
+const spread = (ad: number, f0: number, f1: number) => Math.abs(ad - 1.8 * Math.abs(f1 - f0)) * (f0 === 1 || f1 === 1 ? 0.22 : 0.35);
 interface Group { t0: number; nw: Note[]; held: Note[] }
-interface FState { fingers: number[]; cost: number; best: number; back: number }
-interface Layer { states: FState[]; ps: number[]; e: number[]; map: Map<number, Note[]>; newMask: boolean[]; newIdx: number[]; idx: Map<number, number> }
+interface FState { fingers: number[]; win: Win; cost: number; best: number; back: number }
+interface Layer { t: number; states: FState[]; ps: number[]; e: number[]; map: Map<number, Note[]>; newMask: boolean[]; newIdx: number[]; idx: Map<number, number> }
 function noteCost(midi: number, f: number) {
   if (isBlack(midi)) return f === 1 ? 2.5 : f === 5 ? 1.2 : 0;
   return (f === 4 || f === 5) ? 0.3 : 0;
 }
-function pairCost(dE: number, k: number) {
-  let c = Math.abs(dE - 1.8 * k) * 0.35;
-  if (dE > STRETCH[k]) c += (dE - STRETCH[k]) * 2;
+function pairCost(dE: number, f0: number, f1: number) {
+  let c = spread(dE, f0, f1); const comfy = span(f0, f1)[0];
+  if (dE > comfy) c += (dE - comfy) * 2;
   return c;
 }
 // after a big jump the hand re-lands: prefer thumb or pinky on either end of the jump
 const leapCost = (f0: number, f1: number) => 4 + (f0 === 1 || f0 === 5 ? 0 : 0.8) + (f1 === 1 || f1 === 5 ? 0 : 0.8);
-function tc(e0: number, f0: number, e1: number, f1: number) {                      // cost of moving (pitch,finger) -> (pitch,finger)
+// with the hand open wide, thumb and little finger sit on black keys as well as on white ones
+const easy = (e: number, f: number) => (f === 1 || f === 5 ? noteCost(Math.abs(e), f) : 0);
+function tc(e0: number, f0: number, e1: number, f1: number, rush: number) {         // cost of moving (pitch,finger) -> (pitch,finger)
   const d = e1 - e0, ad = Math.abs(d);
-  if (d === 0) return f0 === f1 ? 0 : 1 + Math.abs(f1 - f0);   // repeated note: keep the finger
-  if (f0 === f1) return ad <= 2 ? 2.5 : ad >= 8 ? leapCost(f0, f1) : 7;   // slide to a neighbour: mildly bad; big jump: fine
+  if (d === 0) return f0 === f1 ? 0 : 2.5 + Math.abs(f1 - f0);   // repeated note: keep the finger
+  if (f0 === f1) return ad <= 2 ? 2.5 * Math.max(1, rush) : ad >= 8 ? leapCost(f0, f1) + 1.5 * rush : 7;   // slide to a neighbour: mildly bad; big jump: fine with time
   const k = Math.abs(f1 - f0);
   if (d > 0 ? f1 > f0 : f1 < f0) {                 // natural direction, no crossing
-    let c = Math.abs(ad - 1.8 * k) * 0.35;
-    if (ad > STRETCH[k]) c += (ad - STRETCH[k]) * 1.5;
+    let c = spread(ad, f0, f1); const comfy = span(f0, f1)[0];
+    if (ad > comfy) c += (ad - comfy) * 1.5;
+    if (ad >= 7 && k >= 3) c -= easy(e0, f0) + easy(e1, f1);
     return ad >= 8 ? Math.min(c, leapCost(f0, f1)) : c;   // big leap = hand repositions
   }
   const under = d > 0 && f1 === 1 && f0 >= 2 && f0 <= 4;   // thumb under
   const over = d < 0 && f0 === 1 && f1 >= 2 && f1 <= 4;    // finger over thumb
   if (under || over) {
-    let c = 2 + (ad > 4 ? (ad - 4) * 1.2 : 0);
+    let c = 1.5 + 0.8 * rush + (ad > 4 ? (ad - 4) * 1.2 : 0);
     const o = under ? f0 : f1;
     if (o === 2) c += 1.5; else if (o === 4) c += 0.5;
     return c;
   }
   return ad >= 8 ? leapCost(f0, f1) : 25;
 }
+const TRAVEL = 0.5;
 const HOLD_EPS = 0.08;                          // still sounding this long after a later onset = "held"
 // Group notes by onset. Each group also lists earlier notes (same hand) that are still sounding:
 // a held finger stays down, so it occupies that finger and limits what the hand can reach.
@@ -53,7 +62,7 @@ function onsetLayers(notes: Note[], fits?: (g: Group) => boolean): Group[] {
   let sounding: Note[] = [];
   groups.forEach(g => {
     const fresh = new Set(g.nw.map(n => n.m0));
-    g.held = sounding.filter(n => n.t + n.d > g.t0 + HOLD_EPS && !fresh.has(n.m0));
+    g.held = sounding.filter(n => off(n) > g.t0 + HOLD_EPS && !fresh.has(n.m0));
     while (fits && g.held.length && !fits(g)) {
       const lo = Math.min(...g.nw.map(n => n.m0)), hi = Math.max(...g.nw.map(n => n.m0)), away = (n: Note) => Math.max(n.m0 - lo, hi - n.m0);
       const far = g.held.reduce((a, b) => (away(b) > away(a) ? b : a));
@@ -63,7 +72,7 @@ function onsetLayers(notes: Note[], fits?: (g: Group) => boolean): Group[] {
   });
   return groups;
 }
-function fingerOptions(g: Group, H: Hand, anySpan = false): Layer | null {
+function fingerOptions(g: Group, H: Hand, moved: Set<Note>, anySpan = false): Layer | null {
   const map = new Map<number, Note[]>();
   g.held.concat(g.nw).forEach(n => { if (!map.has(n.m0)) map.set(n.m0, []); map.get(n.m0)!.push(n); });
   const ps = [...map.keys()].sort((a, b) => (H === 'R' ? a - b : b - a));
@@ -72,7 +81,7 @@ function fingerOptions(g: Group, H: Hand, anySpan = false): Layer | null {
   const fresh = new Set(g.nw.map(x => x.m0));
   const newMask = ps.map(m => fresh.has(m));
   const newIdx: number[] = []; newMask.forEach((b, i) => { if (b) newIdx.push(i); });
-  const fixed = ps.map((m, i) => newMask[i] ? (map.get(m)!.find(x => x.fing)?.fing || 0) : 0);
+  const fixed = ps.map((m, i) => newMask[i] ? (map.get(m)!.find(x => x.fing && !moved.has(x))?.fing || 0) : 0);
   const combos: number[][] = [];
   const rec = (i: number, last: number, cur: number[]) => {
     if (i === n) { combos.push(cur.slice()); return; }
@@ -80,20 +89,24 @@ function fingerOptions(g: Group, H: Hand, anySpan = false): Layer | null {
   };
   rec(0, 0, []);
   // hard physical limit: each finger pair can only reach so many semitones
-  let use = anySpan ? combos : combos.filter(c => c.every((f, i) => i === 0 || e[i] - e[i - 1] <= MAXREACH[f - c[i - 1]]));
+  let use = anySpan ? combos : combos.filter(c => c.every((f, i) => i === 0 || e[i] - e[i - 1] <= span(c[i - 1], f)[1]));
   const fx = use.filter(c => c.every((f, i) => !fixed[i] || fixed[i] === f));
   if (fx.length) use = fx;
   if (!use.length) return null;
   const states = use.map(c => {
     let cost = 0, pc = 0;
     for (let i = 0; i < n; i++) cost += noteCost(ps[i], c[i]);
-    for (let i = 0; i < n - 1; i++) pc += pairCost(e[i + 1] - e[i], c[i + 1] - c[i]);
+    for (let i = 0; i < n - 1; i++) pc += pairCost(e[i + 1] - e[i], c[i], c[i + 1]);
     cost += 3 * pc;                                // chord shape matters more than movement between chords
     // a real chord uses the hand's full spread: outer notes on the outer fingers (triad = 1-3-5)
     if (n >= 3 || e[n - 1] - e[0] >= 7) cost += 0.8 * (c[0] - 1) + 0.8 * (5 - c[n - 1]);
-    return { fingers: c, cost, best: 0, back: -1 };
+    if (n > 1 && e[n - 1] - e[0] >= 7) cost -= easy(ps[0], c[0]) + easy(ps[n - 1], c[n - 1]);
+    let win: Win = [-Infinity, Infinity], sum = 0;     // where the hand can be with these fingers on these keys
+    for (let i = 0; i < n; i++) { const u = keyX(ps[i]) * (H === 'R' ? 1 : -1), w = windowOf(u, c[i]); win = [Math.max(win[0], w[0]), Math.min(win[1], w[1])]; sum += u - (c[i] - 3); }
+    if (win[0] > win[1]) win = [sum / n, sum / n];
+    return { fingers: c, win, cost, best: 0, back: -1 };
   });
-  return { states, ps, e, map, newMask, newIdx, idx: new Map(ps.map((m, i) => [m, i])) };
+  return { t: g.t0, states, ps, e, map, newMask, newIdx, idx: new Map(ps.map((m, i) => [m, i])) };
 }
 function fingerTrans(Lp: Layer, p: FState, Lc: Layer, s: FState) {
   let cons = 0;                                    // a held note must keep the same finger
@@ -103,9 +116,11 @@ function fingerTrans(Lp: Layer, p: FState, Lc: Layer, s: FState) {
     if (kk !== undefined && p.fingers[kk] !== s.fingers[k]) cons += 1000;
   });
   const a0 = Lp.newIdx[0], a1 = Lp.newIdx[Lp.newIdx.length - 1], b0 = Lc.newIdx[0], b1 = Lc.newIdx[Lc.newIdx.length - 1];
-  return cons + (tc(Lp.e[a0], p.fingers[a0], Lc.e[b0], s.fingers[b0]) + tc(Lp.e[a1], p.fingers[a1], Lc.e[b1], s.fingers[b1])) / 2;
+  // how far the whole hand travels, which costs more when there is little time
+  const far = Math.max(0, s.win[0] - p.win[1], p.win[0] - s.win[1]), rush = clamp(0.35 / (Lc.t - Lp.t), 0.6, 2.5);
+  return cons + TRAVEL * far * rush + (tc(Lp.e[a0], p.fingers[a0], Lc.e[b0], s.fingers[b0], rush) + tc(Lp.e[a1], p.fingers[a1], Lc.e[b1], s.fingers[b1], rush)) / 2;
 }
-function fingerHand(H: Hand, notes: Note[]) {
+function fingerHand(H: Hand, notes: Note[], moved: Set<Note>) {
   let L: Layer[] = []; const doubled: [Note[], Note[]][] = [];
   const flush = () => {
     if (!L.length) return;
@@ -124,7 +139,7 @@ function fingerHand(H: Hand, notes: Note[]) {
     }
     L = [];
   };
-  onsetLayers(notes, g => !!fingerOptions(g, H)).forEach(g => {
+  onsetLayers(notes, g => !!fingerOptions(g, H, moved)).forEach(g => {
     // too wide to strike at once: rolled from one end to the other, so any stretch between fingers will do.
     // More than five keys: a finger takes two neighbours, numbered below.
     const spare: Note[] = []; let nw = g.nw;
@@ -133,7 +148,7 @@ function fingerHand(H: Hand, notes: Note[]) {
       let k = 1; for (let i = 2; i < ps.length; i++) if (ps[i] - ps[i - 1] < ps[k] - ps[k - 1]) k = i;
       spare.push(...nw.filter(n => n.m0 === ps[k])); nw = nw.filter(n => n.m0 !== ps[k]);
     }
-    const o = fingerOptions({ ...g, nw }, H) ?? fingerOptions({ ...g, nw, held: [] }, H, true); if (o) L.push(o);
+    const o = fingerOptions({ ...g, nw }, H, moved) ?? fingerOptions({ ...g, nw, held: [] }, H, moved, true); if (o) L.push(o);
     if (spare.length) doubled.push([spare, nw]);
   });
   flush();
@@ -190,13 +205,14 @@ function assignHands(notes: Note[]) {
     bi = st.back;
   }
 }
-/** Give every note a hand and a finger. */
-export function fingerAll(sc: Score) {
+/** Give every note a hand and a finger. Lessons and drills are written for their hands: there share is off. */
+export function fingerAll(sc: Score, share = true) {
   sc.notes.forEach(n => { n.f = 0; n.hand = ''; n.hold = undefined; });
   const split: Note[] = [];
   sc.notes.forEach(n => { const h = sc.tracks[n.tr].hand; if (h === 'split') split.push(n); else n.hand = h ?? 'R'; });
   assignHands(split);
-  for (const H of ['R', 'L'] as Hand[]) fingerHand(H, sc.notes.filter(n => n.hand === H));
+  const moved = share ? shareHands(sc.notes) : new Set<Note>();
+  for (const H of ['R', 'L'] as Hand[]) fingerHand(H, sc.notes.filter(n => n.hand === H), moved);
 }
 
 

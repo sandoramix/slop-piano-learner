@@ -29,7 +29,7 @@
     return sightPiece(progress.sight.level);
   }
   function load() {
-    const sc = make(); fingerAll(sc); title = sc.title; ready = false;
+    const sc = make(); fingerAll(sc, false); title = sc.title; ready = false;
     player.load(sc); player.setMode(kind === 'sight' ? 'along' : 'wait'); player.metro = kind === 'sight'; round++; ready = true;
   }
   if (generated) load();

@@ -133,8 +133,10 @@ export const isDone = (id: string) => progress.done.day === dayKey() && progress
 // ---------- songs ----------
 /** Sections of the song list. extra: from the server's own folder. */
 export type Group = 'classics' | 'slavic' | 'famous' | 'extra' | 'mine';
-export interface SongInfo { id: string; title: string; credit?: string; group: Group; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
-interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; level?: number; by?: string; license?: string; url?: string; own?: boolean; v?: number; from?: string }
+/** Within Slavic. */
+export type Kin = 'ukrainian' | 'folk' | 'classical';
+export interface SongInfo { id: string; title: string; credit?: string; group: Group; kin?: Kin; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
+interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; kin?: Kin; level?: number; by?: string; license?: string; url?: string; own?: boolean; v?: number; from?: string }
 export const songs = $state<{ index: IndexEntry[]; mine: Record<string, Packed>; error: string }>({ index: [], mine: {}, error: '' });
 songs.mine = read<Record<string, Packed>>(LIB_KEY, {});
 
@@ -175,7 +177,7 @@ const secOf = (len?: string) => { const [m, s] = (len ?? '0:0').split(':').map(N
 const library = $derived<SongInfo[]>([
     ...Object.entries(songs.mine).map(([k, p]) => ({ id: 'l:' + k, title: k, group: 'mine' as const, sec: p.measures.at(-1)?.[1] ?? 0, notes: p.notes.length })),
     ...PIECES.map(p => ({ id: 'b:' + p.title, title: p.title, credit: p.credit, group: 'classics' as const, sec: p.sec, notes: p.notes, level: p.level })),
-    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: s.from ? 'extra' as const : s.set ?? 'famous' as const, sec: secOf(s.len), notes: s.notes ?? 0, level: s.level, by: s.by, license: s.license, url: s.url })),
+    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: s.from ? 'extra' as const : s.set ?? 'famous' as const, kin: s.kin, sec: secOf(s.len), notes: s.notes ?? 0, level: s.level, by: s.by, license: s.license, url: s.url })),
 ]);
 export const allSongs = () => library;
 const nameSongs = () => setSongs(allSongs().map(s => s.id));

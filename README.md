@@ -86,7 +86,7 @@ Drop a `.mid` file into `static/songs/` and add an entry to `static/songs/index.
 { "title": "My Song", "file": "my-song.mid", "credit": "Arranged by Someone", "len": "2:30", "notes": 900 }
 ```
 
-`credit`, `len` and `notes` are optional, and so are `level` (1-10), `set` (`slavic` or `famous`), `by`, `license` and `url`. To list one part of a file as its own song, add
+`credit`, `len` and `notes` are optional, and so are `level` (1-10), `set` (`slavic` or `famous`), `kin` (inside `slavic`: `ukrainian`, `folk` or `classical`), `by`, `license` and `url`. To list one part of a file as its own song, add
 `"bars": [from, to]` (1-based, inclusive) and give each entry a different `title`.
 
 ## Your own songs on the server

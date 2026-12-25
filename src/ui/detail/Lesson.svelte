@@ -15,7 +15,7 @@
   import Stars from '../Stars.svelte';
   let { id }: { id: string } = $props();
   const l = $derived(lessonById(id)!), u = $derived(COURSE.findIndex(x => x.lessons.includes(l))), log = $derived(progress.lessons[id]);
-  const score = $derived.by(() => { const s = l.steps.find(x => x.k === 'play') ?? l.steps.find(x => 'music' in x && x.music); if (!s || !('music' in s) || !s.music) return null; const sc = music(s.music); fingerAll(sc); return sc; });
+  const score = $derived.by(() => { const s = l.steps.find(x => x.k === 'play') ?? l.steps.find(x => 'music' in x && x.music); if (!s || !('music' in s) || !s.music) return null; const sc = music(s.music); fingerAll(sc, false); return sc; });
   const keys = $derived.by(() => { const s = l.steps.find(x => x.k === 'say' && x.keys); return s?.k === 'say' && s.keys ? fromText(s.keys) : null; });
   const KIND = { say: 'Read', find: 'Find', play: 'Play', quiz: 'Answer' };
 </script>

@@ -24,6 +24,7 @@
   import { describeMove, type Move } from '../lib/hands';
   import { input } from '../lib/input.svelte';
   import { player, type Mode, type Result } from '../lib/player.svelte';
+  import { LIMIT_SHORT, limitsOf } from '../lib/playable';
   import { barAt, partsOf } from '../lib/score';
   import { prefs, progress } from '../lib/store.svelte';
   import { byT, lb, plural } from '../lib/util';
@@ -33,6 +34,7 @@
   import Dialog from './Dialog.svelte';
   import HandStyle from './HandStyle.svelte';
   import InputButton from './InputButton.svelte';
+  import Limits from './Limits.svelte';
   import Seg from './Seg.svelte';
   import Stage from './Stage.svelte';
   import Stars from './Stars.svelte';
@@ -58,6 +60,8 @@
 
   // overview: tap = go to that bar, drag = practise those bars
   let drag: { from: number; moved: boolean } | null = null;
+  // places two hands cannot play as written; lessons and drills are made to be played
+  const limits = $derived.by(() => { const sc = player.score, { L, R } = player.plans; return sc && L && R && !test ? limitsOf(sc, { L, R }) : []; }), limit = $derived(limits.find(l => l.bars.includes(player.bar + 1)));
   const ovBar = (e: PointerEvent) => barAtX(ov!, e.clientX - ov!.getBoundingClientRect().left);
   function ovMove(e: PointerEvent) { if (!drag) return; const b = ovBar(e); if (b !== drag.from) drag.moved = true; if (drag.moved) player.setRange(Math.min(b, drag.from), Math.max(b, drag.from)); }
 
@@ -123,7 +127,7 @@
 <div class="view lacquer">
   <header>
     <button class="icon plain" aria-label="Back" onclick={onback}><ArrowLeft size={22} /></button>
-    <div class="title"><b>{title}</b><span class="small muted num">Bar {player.bar + 1} of {bars}{player.loops ? ` · loop ${player.loops + 1}` : ''}</span></div>
+    <div class="title"><b>{title}</b><span class="small muted num">Bar {player.bar + 1} of {bars}{player.loops ? ` · loop ${player.loops + 1}` : ''}{limit ? ` · ${LIMIT_SHORT[limit.kind]}` : ''}</span></div>
     {#if !test}<div class="modes"><Seg label="Practice mode" value={player.mode} options={MODES.map(([v, t]) => [v, t] as const)} onpick={m => player.setMode(m)} /></div>{/if}
     <div class="right"><InputButton />
     {#if device.canFullscreen}<button class="icon plain fs" aria-label={device.fullscreen ? 'Leave fullscreen' : 'Fullscreen'} onclick={toggleFullscreen}>{#if device.fullscreen}<Minimize size={20} />{:else}<Maximize size={20} />{/if}</button>{/if}</div>
@@ -247,6 +251,7 @@
       {/each}
     </ul>
   {:else}<p>Both hands stay in one place for the whole piece. Nothing to practise here.</p>{/if}
+  {#if player.score}<Limits score={player.score} {limits} />{/if}
 </Dialog>
 
 <style>

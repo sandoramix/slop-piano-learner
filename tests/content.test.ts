@@ -20,7 +20,7 @@ describe('built-in pieces', () => {
 describe('generators', () => {
   it('scales: every key and type, matching hands, sane fingers', () => {
     for (const t of SCALE_TYPES) for (let pc = 0; pc < 12; pc++) for (const contrary of [false, true]) for (const octaves of [1, 2]) {
-      const sc = scaleScore({ type: t.id, pc, hands: 'both', octaves, contrary, bpm: 80 }); fingerAll(sc);
+      const sc = scaleScore({ type: t.id, pc, hands: 'both', octaves, contrary, bpm: 80 }); fingerAll(sc, false);
       const r = sc.notes.filter(n => n.hand === 'R'), l = sc.notes.filter(n => n.hand === 'L');
       expect(r.length).toBe(l.length);
       expect(sc.notes.every(n => n.f >= 1 && n.f <= 5)).toBe(true);
@@ -30,7 +30,7 @@ describe('generators', () => {
   });
   it('scales keep thumbs off black keys', () => {
     for (const type of ['major', 'minor'] as const) for (let pc = 0; pc < 12; pc++) {
-      const sc = scaleScore({ type, pc, hands: 'both', octaves: 2, bpm: 80 }); fingerAll(sc);
+      const sc = scaleScore({ type, pc, hands: 'both', octaves: 2, bpm: 80 }); fingerAll(sc, false);
       const bad = sc.notes.filter(n => n.f === 1 && [1, 3, 6, 8, 10].includes(n.m0 % 12)).map(n => `${type} ${pc} ${n.hand} ${n.m0}`);
       expect(bad).toEqual([]);
     }

@@ -42,7 +42,7 @@
   function enter(s: LessonStep | undefined) {
     found = 0; wrong = null; hint = false; answer = -1; done = !s || s.k === 'say';
     player.unload(); if (s?.k !== 'play') return;
-    const sc = music(s.music); fingerAll(sc); player.load(sc); player.metro = false; player.setMode(s.timed ? 'along' : 'wait');
+    const sc = music(s.music); fingerAll(sc, false); player.load(sc); player.metro = false; player.setMode(s.timed ? 'along' : 'wait');
     player.onFinish = r => { if (r.mode === 'demo') return; if (!s.timed || r.acc >= 0.6) { done = true; scores[i] = Math.max(scores[i] ?? 0, s.timed ? r.stars : r.acc >= 0.95 ? 3 : r.acc >= 0.75 ? 2 : 1); } };
     if (!s.timed) player.toggle();
   }
