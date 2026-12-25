@@ -24,26 +24,31 @@
 
 <script lang="ts">
   // A keyboard on its own, for lessons and drills. The practice stage has its own copy of the drawing loop.
-  import { camFor, drawKeys, fitRange, type KeysScene } from '../lib/draw/keys';
+  import { camFor, fitRange, type KeysScene } from '../lib/draw/keys';
   import { input } from '../lib/input.svelte';
   import { prefs } from '../lib/store.svelte';
-  import { pianoTouch } from './touch';
+  import Piano from './Piano.svelte';
 
   interface Props { marks?: Map<number, Mark>; hands?: HandView[]; lo?: number; hi?: number; minKeys?: number; labels?: KeysScene['labels'] }
   let { marks = new Map(), hands = [], lo = 60, hi = 72, minKeys = 36, labels = prefs.labels }: Props = $props();
-  let cv: HTMLCanvasElement, wide = $state(900);
-  const range = $derived(fitRange(lo, hi, wide < 560 ? Math.min(minKeys, 24) : minKeys)), cam = $derived(camFor(...range)), withHands = $derived(prefs.hands && hands.length > 0);
+  let cv: Piano, wide = $state(900);
+  // phones show two octaves, the ones with the marked keys: smaller keys could not be tapped
+  const range = $derived.by((): [number, number] => {
+    const r = fitRange(lo, hi, wide < 560 ? Math.min(minKeys, 24) : minKeys); if (wide >= 560 || r[1] - r[0] < 25) return r;
+    const m = marks.keys().next().value ?? 60, a = Math.max(r[0], Math.min(r[1] - 23, m - (m % 12))); return [a, a + 23];
+  }), cam = $derived(camFor(...range)), withHands = $derived(prefs.hands && hands.length > 0);
   $effect(() => { input.setRange(range[0], range[1]); });
   $effect(() => {
     let raf = 0; const c = cam, m = marks, h = hands, l = labels, w = withHands;
-    const tick = (now: number) => { raf = requestAnimationFrame(tick); drawKeys(cv, { cam: c, marks: m, held: input.active, labels: l, hands: h, calm: prefs.calm, now }, w); };
+    const tick = (now: number) => { raf = requestAnimationFrame(tick); cv?.draw({ cam: c, marks: m, held: input.active, labels: l, hands: h, flat: prefs.handStyle === '2d', calm: prefs.calm, now }, w); };
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
   });
 </script>
 
-<canvas bind:this={cv} bind:clientWidth={wide} class={{ withHands }} use:pianoTouch={() => ({ cam, withHands })} aria-label="Piano keyboard. Click keys, or use the letter keys A to K."></canvas>
+<div class={['lacquer', { withHands }]} style:max-height="{(withHands ? 9.4 : 5) * wide / cam.n}px"><Piano bind:this={cv} bind:width={wide} /></div>
 
 <style>
-  canvas { display: block; width: 100%; height: clamp(110px, 19vh, 170px); touch-action: none; border-radius: 0 0 10px 10px; }
-  .withHands { height: clamp(170px, 28vh, 250px); }
+  div { width: 100%; height: clamp(120px, 20vh, 180px); }
+  .withHands { height: clamp(210px, 45vh, 400px); }
+  @media (max-height: 480px) { div { height: 130px; } .withHands { height: 190px; } }
 </style>

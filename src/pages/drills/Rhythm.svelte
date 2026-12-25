@@ -33,7 +33,7 @@
   const bias = $derived.by(() => { const o = result?.offs.filter(x => x !== null) as number[] | undefined; return o?.length ? Math.round(o.reduce((a, b) => a + b, 0) / o.length) : 0; });
 </script>
 <svelte:window onkeydown={key} />
-<Shell title="Rhythm" {right} {total}>
+<Shell id="rhythm" title="Tap the rhythm" {right} {total}>
   <Seg label="Level" value={level} options={[[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']] as const} onpick={fresh} />
   <div class="panel card"><Sheet {score} scale={1.4} staves={['R']} /></div>
   {#if result}

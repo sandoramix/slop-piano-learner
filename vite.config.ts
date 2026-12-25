@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       manifest: false,                       // public/manifest.webmanifest is linked by main.ts
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2,json,mid,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,json,mid,glb,webmanifest}'],
         maximumFileSizeToCacheInBytes: 4e6,
       },
     }),

@@ -7,12 +7,12 @@
   import Volume from '@lucide/svelte/icons/volume-2';
   import X from '@lucide/svelte/icons/x';
   import { playPhrase } from '../lib/audio';
-  import { LESSONS, lessonById, type LessonStep } from '../lib/curriculum';
+  import { COURSE, LESSONS, lessonById, type LessonStep } from '../lib/curriculum';
   import { keepAwake } from '../lib/device.svelte';
   import { fingerAll } from '../lib/fingering';
   import { input } from '../lib/input.svelte';
   import { player } from '../lib/player.svelte';
-  import { go } from '../lib/router.svelte';
+  import { go, leave } from '../lib/router.svelte';
   import { music } from '../lib/score';
   import { finishLesson, markDone, progress } from '../lib/store.svelte';
   import { say, sayPc, tell } from '../lib/names.svelte';
@@ -24,13 +24,15 @@
   import Keyboard, { fromText } from '../ui/Keyboard.svelte';
   import Sheet from '../ui/Sheet.svelte';
   import Stage from '../ui/Stage.svelte';
+  import Links from '../ui/Links.svelte';
   import Stars from '../ui/Stars.svelte';
+  import { UNIT_LINKS } from '../lib/catalog';
 
   let { id }: { id: string } = $props();
   // svelte-ignore state_referenced_locally
   const lesson = lessonById(id), review = !!progress.lessons[id];
   let i = $state(0), finished = $state(0), found = $state(0), wrong = $state<number | null>(null), hint = $state(false), answer = $state(-1), done = $state(false);
-  const scores: number[] = [];
+  const scores: number[] = [], unit = COURSE.findIndex(u => u.lessons.some(l => l.id === id));
   const step = $derived(lesson?.steps[i]);
 
   $effect(() => { keepAwake(true); return () => { keepAwake(false); player.unload(); }; });
@@ -77,26 +79,26 @@
 {:else}
 <div class="lesson">
   <header>
-    <button class="icon plain" aria-label="Leave the lesson" onclick={() => go('learn')}><X size={22} /></button>
-    <div class="bar" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax={lesson.steps.length} aria-valuenow={i}><i style:width="{(finished ? 1 : i / lesson.steps.length) * 100}%"></i></div>
+    <button class="icon plain" aria-label="Leave the lesson" onclick={() => leave('learn', id)}><X size={22} /></button>
+    <div class="name"><b>{tell(lesson.title)}</b><span class="small muted">{COURSE.find(u => u.lessons.includes(lesson))!.title}</span></div>
+    <ol class="bar" aria-label="Step {i + 1} of {lesson.steps.length}">{#each lesson.steps as _, k (k)}<li class={{ past: k < i || !!finished, cur: k === i && !finished }}></li>{/each}</ol>
     <InputButton />
   </header>
   {#if finished}
     <Celebrate />
     <div class="end"><Stars n={finished} size={44} /><h1>{tell(lesson.title)}: done</h1><p class="muted">It comes back for a short review in a few days, so it sticks.</p>
-      <div class="row">{#if after}<button class="go big" onclick={() => go('lesson', after.id)}>Next: {tell(after.title)}</button>{/if}<button class="big" onclick={() => go('today')}>Back to today</button></div></div>
+      <div class="row">{#if after}<button class="go big" onclick={() => go('lesson', after.id)}>Next: {tell(after.title)}</button>{/if}<button class="big" onclick={() => go('today')}>Back to today</button></div>
+      <div class="goes"><Links drills={UNIT_LINKS[unit].drills} songs={UNIT_LINKS[unit].songs} /></div></div>
   {:else if step}
     {#key i}
     <div class={['body', { playing: step.k === 'play' }]}>
       {#if step.k === 'say'}
         <div class="text"><h1>{tell(step.h)}</h1>{#each step.p as p (p)}<p class="lead">{tell(p)}</p>{/each}</div>
         {#if step.music}<div class="panel paper"><Sheet score={music(step.music)} scale={1.25} /></div>{/if}
-        {#if step.keys}{@const k = fromText(step.keys)}<div class="kbd"><Keyboard marks={k.marks} hands={k.hands} lo={k.lo} hi={k.hi} labels="all" minKeys={24} /></div>{/if}
       {:else if step.k === 'find'}
         <div class="text"><h1>{tell(step.h)}</h1>
           <p class="ask" aria-live="polite">{#each step.ask as a, k (k)}<span class={{ ok: k < found, cur: k === found }}>{say(a)}</span>{/each}</p>
           <p class="muted">{done ? 'All found.' : wrong !== null ? `That was ${sayPc(wrong)}. The right keys are marked now.` : `Play ${say(step.ask[found])}.`}</p></div>
-        <div class="kbd"><Keyboard marks={findMarks} lo={48} hi={83} labels="none" /></div>
       {:else if step.k === 'quiz'}
         <div class="text"><h1>{tell(step.q)}</h1></div>
         {#if step.music}<div class="panel paper small-paper"><Sheet score={music(step.music)} scale={1.5} /></div>{/if}
@@ -111,6 +113,8 @@
           </div></div>
         <Stage view="both" />
       {/if}
+      {#if step.k === 'say' && step.keys}{@const k = fromText(step.keys)}<div class="kbd"><Keyboard marks={k.marks} hands={k.hands} lo={k.lo} hi={k.hi} labels="all" /></div>
+      {:else if step.k === 'find'}<div class="kbd"><Keyboard marks={findMarks} lo={48} hi={83} labels="none" /></div>{/if}
     </div>
     {/key}
     <footer>
@@ -124,18 +128,21 @@
 
 <style>
   .lesson { height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  header { display: flex; align-items: center; gap: 14px; padding: 8px 14px 8px 8px; }
-  .bar { flex: 1; height: 10px; border-radius: 5px; background: var(--soft); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--ok); transition: width .3s; }
-  .body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: clamp(14px, 3vh, 28px); width: 100%; max-width: 920px; margin: 0 auto; padding: clamp(10px, 3vh, 36px) var(--pad); }
-  .body.playing { max-width: none; padding: 0; gap: 10px; overflow: hidden; } .playing .text { padding: 4px var(--pad) 0; }
-  .text { display: grid; gap: 12px; } .playing h1 { font-size: 1.5rem; } .side { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; } .side p { flex: 1 1 260px; }
-  .lead { font-size: clamp(1.1rem, 2.4vw, 1.3rem); }
-  .paper { flex: none; } .small-paper { max-width: 360px; }
-  .kbd { flex: none; border-radius: 10px; overflow: hidden; }
-  .ask { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 800; font-size: 1.5rem; } .ask span { min-width: 2em; text-align: center; padding: 4px 8px; border-radius: 10px; background: var(--soft); color: var(--muted); } .ask .cur { background: var(--go); color: var(--on-go); } .ask .ok { background: var(--ok); color: var(--surface); }
-  .answers { display: flex; flex-wrap: wrap; gap: 10px; } .no { border-color: var(--bad); color: var(--bad); }
+  header { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(120px, 420px) minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-bottom: 1px solid var(--line); } header > :global(button:last-of-type) { justify-self: end; }
+  .name { display: grid; line-height: 1.3; min-width: 0; } .name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { display: flex; gap: 4px; } .bar li { flex: 1; height: 6px; border-radius: 3px; background: var(--soft); } .bar .past { background: var(--ok); } .bar .cur { background: var(--ink); }
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; background: var(--surface); }
+  .body > :not(.kbd, :global(.stage), .side) { width: 100%; max-width: 760px; margin-inline: auto; padding-inline: var(--pad); }
+  .text { display: grid; gap: 12px; margin-top: auto; padding-top: 20px; } .body:has(.kbd) .text { margin-block: auto; padding-bottom: 20px; } .body:not(:has(.kbd)):not(.playing)::after { content: ''; margin-bottom: auto; }
+  .playing { overflow: hidden; } .playing h1 { font-size: 1.25rem; } .side { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 24px; padding: 14px var(--pad); margin: 0; } .side h1, .side p { grid-column: 1; } .side .row { grid-area: 1 / 2 / 3 / 3; justify-content: flex-end; }
+  .lead { font-size: 1.1875rem; } p.lead { min-height: 1.5em; }
+  .paper { flex: none; padding-block: 12px 24px; } .small-paper { max-width: 420px !important; }
+  .kbd { flex: none; }
+  .ask { display: flex; flex-wrap: wrap; gap: 8px; font-weight: 650; font-size: 1.25rem; } .ask span { min-width: 2.4em; text-align: center; padding: 5px 8px; border-radius: var(--r); border: 1px solid var(--line); color: var(--muted); } .ask .cur { background: var(--go); border-color: var(--go); color: var(--on-go); } .ask .ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ink); }
+  .answers { display: flex; flex-wrap: wrap; gap: 10px; padding-block: 20px; } .answers button { min-width: 7em; } .answers .on { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); background: var(--ok-soft); } .no { border-color: var(--bad); color: var(--bad); }
   .fb { color: var(--ok); }
-  footer { display: flex; align-items: center; gap: 10px; padding: 10px var(--pad); } footer span { flex: 1; }
-  .end { position: relative; z-index: 5; flex: 1; display: grid; place-content: center; justify-items: start; gap: 16px; padding: var(--pad); }
-  @media (max-height: 480px) { .playing .text p { display: none; } footer { padding-block: 4px; } footer .big { min-height: 40px; } }
+  footer { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); } footer span { flex: 1; }
+  .end { position: relative; z-index: 5; flex: 1; overflow-y: auto; width: 100%; max-width: 860px; margin: auto; display: grid; align-content: safe center; gap: 16px; padding: var(--pad); } .goes { margin-top: 24px; }
+  @media (max-width: 700px) { header { grid-template-columns: auto minmax(0, 1fr) auto; } .bar { grid-area: 2 / 1 / 3 / 4; } .side { grid-template-columns: 1fr; } .side .row { grid-area: auto; justify-content: flex-start; } }
+  @media (max-height: 480px) { .playing .text p { display: none; } header, footer { padding-block: 3px; } footer .big { min-height: 38px; } }
 </style>

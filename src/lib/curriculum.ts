@@ -23,7 +23,7 @@ export const COURSE: Unit[] = [
     { id: 'posture', title: 'Sit and shape your hand', goal: 'A relaxed hand that lasts', min: 3, steps: [
       { k: 'say', h: 'Sit', p: ['Sit on the front half of the bench, feet flat.', 'Your forearms should be level with the keys. Adjust the seat, not your shoulders.'] },
       { k: 'say', h: 'Shape', p: ['Let your arm hang loose. Notice how the fingers curve. Bring that shape to the keys.', 'Play on the fingertips. The thumb plays on its side, near the nail.', 'Keep the wrist level and loose. If anything hurts or tightens, stop and shake it out.'], keys: C_POS },
-      { k: 'say', h: 'Finger numbers', p: ['Both hands: thumb is 1, index 2, middle 3, ring 4, little finger 5.', 'In this app, orange is the right hand and blue is the left. The number is the finger.'], keys: `${C_POS_L} ${C_POS}` },
+      { k: 'say', h: 'Finger numbers', p: ['Both hands: thumb is 1, index 2, middle 3, ring 4, little finger 5.', 'In this app, yellow is the right hand and blue is the left. The number is the finger.'], keys: `${C_POS_L} ${C_POS}` },
       { k: 'quiz', q: 'Which finger is number 2 on the left hand?', a: ['Ring finger', 'Index finger', 'Thumb'], ok: 1, why: 'Thumbs are 1 on both hands, so the index finger is always 2.' },
     ] },
     { id: 'rh5', title: 'Right hand: {C} position', goal: 'Five notes, five fingers', min: 4, steps: [
@@ -154,7 +154,7 @@ export const COURSE: Unit[] = [
       { k: 'say', h: 'Two shortcuts', p: ['Sharps: the last sharp is the note just below the key. Last sharp {C#}: {D} major.', 'Flats: the second-last flat is the key. {Bb} and {Eb}: {Bb} major. One flat is {F}.'], music: { key: 2, R: 'D4:h F#4 | A4:w' } },
       { k: 'quiz', q: 'Three sharps, the last is {G#}. Which major key?', a: ['{E}', '{A}', '{G}'], ok: 1, why: 'One half step above {G#} is {A}.' },
       { k: 'quiz', q: 'Three flats: {Bb}, {Eb}, {Ab}. Which major key?', a: ['{Ab}', '{Eb}', '{Bb}'], ok: 1, why: 'The second-last flat is {Eb}.' },
-      { k: 'say', h: 'Train them', p: ['Practice → Scales has every key with its proper fingering. One new key a week is plenty.'] },
+      { k: 'say', h: 'Train them', p: ['Exercises → Scales has every key with its proper fingering. One new key a week is plenty.'] },
     ] },
   ] },
   { title: 'Accompaniment', about: 'What the left hand does while the tune plays.', lessons: [
@@ -194,7 +194,7 @@ export const COURSE: Unit[] = [
     { id: 'improvise', title: 'Make something up', goal: 'Five safe notes over four chords', min: 5, steps: [
       { k: 'say', h: 'Notes that cannot clash', p: ['Over chords in {C}, use {C} {D} {E} {G} {A}. This is the major pentatonic scale.', 'Take a short idea of three or four notes. Repeat it. Change the ending. Leave gaps.'], keys: 'C4/R1 D4/R2 E4/R3 G4/R4 A4/R5' },
       { k: 'play', h: 'A sample to steal', tip: 'Then loop the left hand and write your own.', music: { bpm: 72, key: 0, R: 'E4:q G4 A4:h | G4:q E4 D4:h | E4:q G4 A4 C5 | A4 G4 E4:h', L: 'C3+G3:w | G2+D3 | A2+E3 | F2+C3' } },
-      { k: 'say', h: 'Carry on', p: ['Open Practice → Free play. Choose {C} pentatonic to light up the safe keys, start the metronome and record yourself.'] },
+      { k: 'say', h: 'Carry on', p: ['Open Exercises → Free play. Choose {C} pentatonic to light up the safe keys, start the metronome and record yourself.'] },
     ] },
   ] },
 ];

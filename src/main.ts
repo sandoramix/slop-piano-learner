@@ -1,6 +1,6 @@
 import { mount } from 'svelte';
 import { registerSW } from 'virtual:pwa-register';
-import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/onest';
 import './app.css';
 import App from './App.svelte';
 import { inAndroidApp } from './lib/updater.svelte';

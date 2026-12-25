@@ -87,8 +87,8 @@
   .follow { position: absolute; right: 14px; bottom: 10px; z-index: 2; }
   .sheet :global(svg) { display: block; position: relative; overflow: visible; }
   .sheet :global(.vf-stem), .sheet :global(.vf-stavenote > path) { stroke: currentColor; }   /* stems and ledger lines: VexFlow hard-codes black */
-  .sheet :global(.now.R) { fill: var(--right); color: var(--right); }
-  .sheet :global(.now.L) { fill: var(--left); color: var(--left); }
+  .sheet :global(.now.R) { fill: var(--right-ink); color: var(--right-ink); }
+  .sheet :global(.now.L) { fill: var(--left-ink); color: var(--left-ink); }
   .sheet :global(.now text), .sheet :global(.hit text), .sheet :global(.miss text) { fill: inherit; }
   .sheet :global(.hit) { fill: var(--ok); }
   .sheet :global(.miss) { fill: var(--bad); }

@@ -1,5 +1,5 @@
 // Everything remembered between visits, all in this browser's localStorage: settings, imported songs, progress.
-import { handSettings, pack, simpleScore, sliceBars, unpack, type Packed, type Score } from './score';
+import { difficulty, handSettings, pack, simpleScore, sliceBars, unpack, type Packed, type Score } from './score';
 import { parseMIDI } from './midi';
 import { parseMusicXML, readMXL } from './musicxml';
 import { fingerAll } from './fingering';
@@ -22,7 +22,7 @@ export interface Prefs {
   labels: 'all' | 'c' | 'none';
   names: 'doremi' | 'cyr' | 'letters';           // see names.svelte.ts
   noteText: 'fing' | 'names' | 'none';
-  hands: boolean; ribbon: boolean; sheetFingers: boolean;
+  hands: boolean; handStyle: '2d' | '3d'; ribbon: boolean; sheetFingers: boolean;
   calm: boolean; clef: 'auto' | 'R' | 'L'; staff: boolean;
   inst: string; volume: number;
   micId: string; sens: number; lat: number; anyOct: boolean;
@@ -32,7 +32,7 @@ export interface Prefs {
 }
 const DEFAULTS: Prefs = {
   theme: 'auto', view: 'falling', kb: 'fit', kbSize: 'full', labels: 'c', names: 'doremi', noteText: 'fing',
-  hands: true, ribbon: true, sheetFingers: false,
+  hands: true, handStyle: '2d', ribbon: true, sheetFingers: false,
   calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   clef: 'auto', staff: true, inst: 'piano', volume: 100,
   micId: '', sens: 60, lat: 120, anyOct: false, midiIn: 'all', midiSound: false,
@@ -141,6 +141,9 @@ export function allSongs(): SongInfo[] {
     ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: 'bundled' as const, sec: secOf(s.len), notes: s.notes ?? 0 })),
   ];
 }
+export const songInfo = (id: string) => allSongs().find(s => s.id === id);
+export const levelOf = (s: SongInfo) => s.level ?? difficulty(s.notes, s.sec);
+export const levelWord = (n: number) => (n <= 3 ? 'Easy' : n <= 6 ? 'Medium' : 'Hard');
 export async function openSong(id: string): Promise<Score> {
   const name = id.slice(2);
   let sc: Score;

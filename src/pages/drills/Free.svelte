@@ -38,7 +38,7 @@
   }
   function keep() { try { const sc = parseMIDI(writeMIDI(take)); sc.title = name(); saveSong(sc); msg = 'Saved in Songs.'; } catch (e: any) { msg = e.message; } }
 </script>
-<Shell title="Free play">
+<Shell id="free" title="Free play">
   <p class="name">{(chord && say(chord)) || (playing.length ? playing.slice(0, 6).map(sayNote).join(' ') : ' ')}</p>
   <p class="muted">{chord ? playing.map(sayNote).join(' ') : 'Play a chord and its name appears here.'}</p>
   <div class="row mid">

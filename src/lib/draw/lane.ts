@@ -126,7 +126,7 @@ function ribbon(g: CanvasRenderingContext2D, plan: HandPlan, cam: Cam, W: number
   g.beginPath(); path(left, true); g.stroke(); g.beginPath(); path(right, true); g.stroke();
   g.globalAlpha = 1;
   // name the bigger moves next to the ribbon
-  for (const m of plan.moves) {
+  if (W >= 560) for (const m of plan.moves) {
     if (m.seg <= from || m.t > tMax || (Math.abs(m.keys) < 3 && m.kind === 'shift')) continue;
     const y = yOf(m.t); if (y < 12 || y > H - 8) continue;
     const s = segs[m.seg], [a, b] = edges(s), side = plan.hand === 'R' ? b + 6 : a - 6;

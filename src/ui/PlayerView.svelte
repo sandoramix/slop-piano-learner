@@ -26,6 +26,7 @@
   import { sayNote } from '../lib/names.svelte';
   import Celebrate from './Celebrate.svelte';
   import Dialog from './Dialog.svelte';
+  import HandStyle from './HandStyle.svelte';
   import InputButton from './InputButton.svelte';
   import Seg from './Seg.svelte';
   import Stage from './Stage.svelte';
@@ -88,13 +89,13 @@
 
 <svelte:window onkeydown={key} />
 
-<div class="view">
+<div class="view lacquer">
   <header>
     <button class="icon plain" aria-label="Back" onclick={onback}><ArrowLeft size={22} /></button>
     <div class="title"><b>{title}</b><span class="small muted num">Bar {player.bar + 1} of {bars}{player.loops ? ` · loop ${player.loops + 1}` : ''}</span></div>
-    <span class="fb {player.feedback?.kind ?? ''}" aria-live="off">{player.feedback?.text ?? (player.waiting && !test ? 'Play the lit keys' : '')}</span>
-    <InputButton />
-    {#if device.canFullscreen}<button class="icon plain fs" aria-label={device.fullscreen ? 'Leave fullscreen' : 'Fullscreen'} onclick={toggleFullscreen}>{#if device.fullscreen}<Minimize size={20} />{:else}<Maximize size={20} />{/if}</button>{/if}
+    {#if !test}<div class="modes"><Seg label="Practice mode" value={player.mode} options={MODES.map(([v, t]) => [v, t] as const)} onpick={m => player.setMode(m)} /></div>{/if}
+    <div class="right"><InputButton />
+    {#if device.canFullscreen}<button class="icon plain fs" aria-label={device.fullscreen ? 'Leave fullscreen' : 'Fullscreen'} onclick={toggleFullscreen}>{#if device.fullscreen}<Minimize size={20} />{:else}<Maximize size={20} />{/if}</button>{/if}</div>
   </header>
   {#if !test}
     <canvas class="ov" bind:this={ov} title="Tap a bar to go there. Drag across bars to practise only those." onpointerdown={e => { ov!.setPointerCapture(e.pointerId); drag = { from: ovBar(e), moved: false }; }}
@@ -102,6 +103,7 @@
   {/if}
 
   <div class="mid">
+    <span class="fb {player.feedback?.kind ?? ''}" aria-live="off">{player.feedback?.text ?? (player.waiting && !test ? 'Play the lit keys' : '')}</span>
     <Stage view={test ? 'sheet' : prefs.view} blind={test} />
     {#if player.result && !player.loop}
       {@const r = player.result}{@const bad = worst(r.errs)}
@@ -128,9 +130,7 @@
   </div>
 
   <footer>
-    {#if !test}
-      <div class="modes"><Seg label="Practice mode" value={player.mode} options={MODES.map(([v, t]) => [v, t] as const)} onpick={m => player.setMode(m)} /></div>
-    {/if}
+    {#if !test}<label class="speed"><span class="num">Speed {Math.round(player.speed * 100)}%</span><input type="range" min="0.2" max="1.5" step="0.05" bind:value={player.speed} aria-label="Speed"></label>{/if}
     <div class="transport">
       {#if !test}
         <button class="icon plain" aria-label="Previous bar" title="Previous bar (Shift + left arrow)" onclick={() => player.stepBar(-1)}><ChevronsLeft size={22} /></button>
@@ -146,9 +146,8 @@
     </div>
     {#if !test}
       <div class="tools">
-        <label class="speed" title="Speed"><span class="num">{Math.round(player.speed * 100)}%</span><input type="range" min="0.2" max="1.5" step="0.05" bind:value={player.speed} aria-label="Speed"></label>
-        <button class={['icon', { on: player.loop }]} aria-pressed={player.loop} aria-label="Loop" title="Repeat the chosen bars" onclick={() => (player.loop = !player.loop)}><Repeat size={20} /></button>
-        <button class={['icon metro', { on: player.metro }]} aria-pressed={player.metro} aria-label="Metronome" title="Metronome" onclick={() => (player.metro = !player.metro)}><Metronome size={20} /></button>
+        <button class={{ on: player.loop }} aria-pressed={player.loop} aria-label="Loop" title="Repeat the chosen bars" onclick={() => (player.loop = !player.loop)}><Repeat size={20} /><span class="tx">Loop</span></button>
+        <button class={['metro', { on: player.metro }]} aria-pressed={player.metro} aria-label="Metronome" title="Metronome" onclick={() => (player.metro = !player.metro)}><Metronome size={20} /><span class="tx">Metronome</span></button>
         <button onclick={() => (movesOpen = true)} title="The hand shifts in this piece, hardest first"><MoveIcon size={20} /><span class="tx">Moves</span></button>
         <button onclick={() => (options = true)}><Sliders size={20} /><span class="tx">Options</span></button>
       </div>
@@ -189,7 +188,7 @@
   <section class="panel stack">
     <h3>View</h3>
     <Seg label="View" value={prefs.view} options={[['falling', 'Falling notes'], ['sheet', 'Sheet'], ['both', 'Both']] as const} onpick={v => (prefs.view = v)} />
-    <label class="field">Hands on the keyboard <input type="checkbox" bind:checked={prefs.hands}></label>
+    <div class="field"><span>Hands on the keyboard</span><HandStyle off /></div>
     <label class="field">Hand position band <input type="checkbox" bind:checked={prefs.ribbon}></label>
     <label class="field">Finger numbers on the sheet <input type="checkbox" bind:checked={prefs.sheetFingers}></label>
     <label class="field">Text on notes <select bind:value={prefs.noteText}><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">Nothing</option></select></label>
@@ -215,31 +214,33 @@
 
 <style>
   .view { height: 100dvh; display: flex; flex-direction: column; background: var(--bg); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  header { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; }
-  .title { min-width: 0; flex: 1; display: grid; line-height: 1.25; } .title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fb { font-weight: 700; white-space: nowrap; } .fb.good { color: var(--ok); } .fb.bad { color: var(--bad); } .fb.early, .fb.late { color: var(--right); }
-  .ov { height: 40px; width: calc(100% - 24px); margin: 0 12px 8px; cursor: pointer; touch-action: none; flex: none; }
+  header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px 12px 8px 8px; }
+  header > button { grid-area: 1 / 1; justify-self: start; } .title { grid-area: 1 / 1; margin-left: 48px; min-width: 0; display: grid; line-height: 1.3; } .title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .modes { grid-column: 2; } .right { grid-column: 3; display: flex; justify-content: flex-end; gap: 6px; }
+  .fb { position: absolute; z-index: 2; left: 50%; top: 10px; translate: -50% 0; padding: 4px 14px; border-radius: var(--r); background: var(--surface); font-weight: 600; white-space: nowrap; } .fb:empty { display: none; } .fb.good { color: var(--ok); } .fb.bad { color: var(--bad); } .fb.early, .fb.late { color: var(--right); }
+  .ov { height: 44px; width: 100%; cursor: pointer; touch-action: none; flex: none; }
   .mid { flex: 1; min-height: 0; display: flex; position: relative; }
   .mid > :global(.stage) { width: 100%; }
-  .result { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .3); padding: 14px; z-index: 5; }
-  .result > div { background: var(--surface); border-radius: 16px; padding: 22px; box-shadow: var(--shadow); max-width: 500px; }
-  footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 14px; padding: 8px 12px; }
+  .result { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .6); padding: 14px; z-index: 5; }
+  .result > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; max-width: 500px; } .result h2 { font-size: 1.4rem; }
+  footer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 10px 12px; border-top: 1px solid var(--line); }
   .transport, .tools { display: flex; align-items: center; gap: 6px; } .tools { justify-content: flex-end; } .transport { grid-column: 2; }
-  .transport .big { min-width: 8.2em; }
-  .speed { display: flex; align-items: center; gap: 8px; width: 160px; } .speed span { width: 3em; text-align: right; } .speed input { min-width: 0; }
+  .tools button { padding-inline: 10px; font-size: .875rem; }
+  .transport .big { min-width: 8.4em; }
+  .speed { display: flex; align-items: center; gap: 12px; max-width: 280px; padding-left: 6px; } .speed span { white-space: nowrap; min-width: 6.6em; } .speed input { min-width: 0; }
   .trk { overflow: hidden; text-overflow: ellipsis; max-width: 11em; white-space: nowrap; }
-  .moves { display: grid; gap: 6px; } .moves button { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; font-weight: 400; line-height: 1.35; padding-block: 8px; }
-  @media (max-width: 1330px) { .tx { display: none; } .tools button { width: 42px; padding: 0; } .speed { width: 120px; } }
+  .moves { display: grid; } .moves li { border-top: 1px solid var(--line); } .moves button { width: 100%; border: 0; background: none; justify-content: flex-start; text-align: left; white-space: normal; font-weight: 400; line-height: 1.35; padding: 10px 0; } .moves button:hover b { text-decoration: underline; }
+  @media (max-width: 1240px) { .metro .tx { display: none; } }
+  @media (max-width: 1080px) { .tx { display: none; } .tools button { width: 40px; padding: 0; } }
   @media (max-width: 860px) {
-    footer { grid-template-columns: auto minmax(0, 1fr); } .modes { grid-column: 1 / -1; display: grid; min-width: 0; } .modes :global(.seg button) { flex: 1; padding-inline: .3em; font-size: .95rem; } .transport { grid-column: 1; }
+    header { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; } .right { grid-column: 2; } .modes { grid-area: 2 / 1 / 3 / 3; display: grid; } .modes :global(.seg button) { flex: 1; padding-inline: 2px; font-size: .875rem; }
+    footer { grid-template-columns: auto minmax(0, 1fr); } .transport { grid-column: 1; grid-row: 1; } .speed { grid-column: 1 / -1; grid-row: 2; max-width: none; }
   }
   @media (max-width: 600px) {
-    .note, .fs { display: none; } .transport .big { min-width: 0; padding-inline: .9em; } .transport .icon { width: 34px; }
-    .speed, .metro { display: none; } .modes :global(.seg button) { padding-inline: .2em; font-size: .88rem; } .ov { height: 30px; } .fb { font-size: .9rem; }
+    .note, .fs, .metro { display: none; } .transport .big { min-width: 0; padding-inline: 16px; } .transport .icon { width: 34px; } .ov { height: 32px; }
   }
   @media (max-height: 480px) {
-    footer { display: flex; justify-content: space-between; padding: 4px 10px; } .ov { display: none; } header { padding-block: 0; }
-    .title { display: flex; gap: 10px; align-items: baseline; } .transport .big { min-height: 40px; font-size: 1rem; min-width: 0; } .modes :global(.seg button) { font-size: .85rem; padding-inline: .5em; }
-    .speed { display: none; } .note { display: none; }
+    header { padding-block: 2px; grid-template-columns: minmax(0, 1fr) auto auto; } .modes { grid-area: 1 / 2; } .modes :global(.seg button) { padding-inline: 9px; min-height: 30px; } .right { grid-column: 3; } footer { display: flex; justify-content: space-between; padding: 3px 10px; } .ov, .note, .speed { display: none; }
+    .title span { display: none; } .transport .big { min-height: 38px; font-size: 1rem; min-width: 0; }
   }
 </style>

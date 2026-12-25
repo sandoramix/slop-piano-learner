@@ -12,6 +12,12 @@ export function fitRange(lo: number, hi: number, minKeys = 36): [number, number]
   while (b - a + 1 < minKeys) { if (a >= 33 && (b >= 96 || (a + b) / 2 > 62)) a -= 12; else if (b <= 96) b += 12; else break; }
   return [Math.max(21, a), Math.min(108, b)];
 }
+/** Phones: only the keys the piece needs, plus room for the hand, so each key stays wide enough to see. */
+export function phoneRange(lo: number, hi: number): [number, number] {
+  let a = lo - 3, b = hi + 3; if (isBlack(a)) a--; if (isBlack(b)) b++;
+  while (keyX(b) - keyX(a) < 13) { a -= isBlack(a - 1) ? 2 : 1; if (keyX(b) - keyX(a) < 13) b += isBlack(b + 1) ? 2 : 1; }
+  return [Math.max(21, a), Math.min(108, b)];
+}
 export function camFor(lo: number, hi: number): Cam { const x0 = keyX(lo) - 0.5; return { x0, n: keyX(hi) + 0.5 - x0 }; }
 export const px = (cam: Cam, W: number, u: number) => (u - cam.x0) / cam.n * W;
 /** Left edge and width of a key's column. */
@@ -22,7 +28,7 @@ export function keyBox(cam: Cam, W: number, m: number): [number, number] {
 
 export interface Mark { color: string; label?: string; kind: 'target' | 'ahead' | 'good' | 'bad' | 'hint' }
 export interface HandView { hand: Hand; pose: Pose; dim?: boolean; next?: { move: Move; pose: Pose; near: number } | null }
-export interface KeysScene { cam: Cam; marks: Map<number, Mark>; held: Set<number>; labels: 'all' | 'c' | 'none'; hands: HandView[]; calm: boolean; now: number }
+export interface KeysScene { cam: Cam; marks: Map<number, Mark>; held: Set<number>; labels: 'all' | 'c' | 'none'; hands: HandView[]; flat?: boolean; calm: boolean; now: number }
 
 /** Share of the canvas used by the keys; the rest is room for the hands. */
 export const keyShare = (withHands: boolean) => (withHands ? 0.66 : 1);

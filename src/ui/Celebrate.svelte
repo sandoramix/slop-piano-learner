@@ -1,7 +1,7 @@
 <script lang="ts">
   // Falling notes for a job well done. Decoration only: hidden with "Less motion".
   import { prefs } from '../lib/store.svelte';
-  const bits = Array.from({ length: 34 }, (_, i) => ({ x: Math.random() * 100, d: Math.random() * 0.9, h: 18 + Math.random() * 46, t: 1.6 + Math.random() * 1.3, c: ['var(--right)', 'var(--left)', 'var(--go)', 'var(--star)'][i % 4] }));
+  const bits = Array.from({ length: 34 }, (_, i) => ({ x: Math.random() * 100, d: Math.random() * 0.9, h: 18 + Math.random() * 46, t: 1.6 + Math.random() * 1.3, c: ['var(--right)', 'var(--left)', 'var(--key-white)'][i % 3] }));
 </script>
 {#if !prefs.calm}<div aria-hidden="true">{#each bits as b, i (i)}<i style:left="{b.x}%" style:height="{b.h}px" style:background={b.c} style:animation-delay="{b.d}s" style:animation-duration="{b.t}s"></i>{/each}</div>{/if}
 <style>

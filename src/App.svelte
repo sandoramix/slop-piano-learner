@@ -10,7 +10,7 @@
   import { initRouter, go, href, route } from './lib/router.svelte';
   import { player } from './lib/player.svelte';
   import { addPractice, importFile, loadSongIndex } from './lib/store.svelte';
-  import { checkForUpdate, inAndroidApp, installUpdate, update } from './lib/updater.svelte';
+  import { AUTHOR_URL, checkForUpdate, inAndroidApp, installUpdate, update } from './lib/updater.svelte';
   import InputButton from './ui/InputButton.svelte';
   import Today from './pages/Today.svelte';
   import Learn from './pages/Learn.svelte';
@@ -25,7 +25,7 @@
   initRouter(); initDevice(); initTyping(); void input.init(); void loadSongIndex();
   if (inAndroidApp()) setTimeout(checkForUpdate, 3000);
 
-  const NAV = [['today', 'Today', CalendarDays], ['learn', 'Learn', GraduationCap], ['songs', 'Songs', Music], ['practice', 'Practice', Dumbbell], ['progress', 'Progress', ChartNoAxesColumn]] as const;
+  const NAV = [['today', 'Today', CalendarDays], ['learn', 'Course', GraduationCap], ['songs', 'Songs', Music], ['practice', 'Exercises', Dumbbell], ['progress', 'Progress', ChartNoAxesColumn]] as const;
   const immersive = $derived(route.page === 'play' || route.page === 'lesson' || route.page === 'drill');
 
   // practice time: only while something is being played
@@ -48,15 +48,16 @@
 
 <svelte:window ondragenter={e => { e.preventDefault(); over++; }} ondragleave={() => (over = Math.max(0, over - 1))} ondragover={e => e.preventDefault()} ondrop={drop} />
 
+<div class={['app', { immersive }]}>
 {#if !immersive}
-  <header>
-    <a class="brand" href={href('today')}><img src="./icon.svg" alt="" width="34" height="34"> Piano Practice</a>
-    <nav aria-label="Main">{#each NAV as [p, name, Icon] (p)}<a href={href(p)} aria-current={route.page === p ? 'page' : undefined}><Icon size={22} /><span>{name}</span></a>{/each}</nav>
-    <div class="row right"><InputButton /><a class="btn icon plain" href={href('settings')} aria-label="Settings" aria-current={route.page === 'settings' ? 'page' : undefined}><Settings size={22} /></a></div>
-  </header>
+  <aside>
+    <a class="brand" href={href('today')}><img src="./icon.svg" alt="" width="30" height="30"><span>Piano Practice</span></a>
+    <nav aria-label="Main">{#each NAV as [p, name, Icon] (p)}<a href={href(p)} aria-current={route.page === p ? 'page' : undefined}><Icon size={20} /><span>{name}</span></a>{/each}</nav>
+    <div class="foot"><InputButton /><a class="set" href={href('settings')} aria-current={route.page === 'settings' ? 'page' : undefined}><Settings size={20} /> Settings</a>
+      <p class="by small muted">Built by <a href={AUTHOR_URL} target="_blank" rel="noopener author">sandoramix</a></p></div>
+  </aside>
 {/if}
-<main class={{ immersive }}>
-  {#if route.page === 'learn'}<Learn />
+<main>  {#if route.page === 'learn'}<Learn />
   {:else if route.page === 'lesson'}{#key route.arg}<Lesson id={route.arg} />{/key}
   {:else if route.page === 'songs'}<Songs />
   {:else if route.page === 'play'}{#key route.arg}<Play id={route.arg} />{/key}
@@ -66,6 +67,7 @@
   {:else if route.page === 'settings'}<SettingsPage />
   {:else}<Today />{/if}
 </main>
+</div>
 
 {#if over}<div class="drop">Drop a MusicXML or MIDI file to add it</div>{/if}
 {#if dropError}<div class="toast" role="alert"><span>{dropError}</span><button onclick={() => (dropError = '')}>Close</button></div>{/if}
@@ -75,21 +77,21 @@
 {/if}
 
 <style>
-  header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) var(--pad) 10px; max-width: 1240px; margin: 0 auto; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; text-decoration: none; white-space: nowrap; } .brand img { border-radius: 9px; }
-  .right { justify-content: flex-end; flex-wrap: nowrap; }
-  nav { display: flex; gap: 2px; }
-  nav a { display: flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: var(--r); text-decoration: none; font-weight: 600; color: var(--muted); }
-  nav a:hover { color: var(--ink); } nav a[aria-current] { color: var(--on-go); background: var(--go); }
-  main:not(.immersive) { padding-bottom: 40px; }
-  .drop { position: fixed; inset: 12px; border: 4px dashed var(--go); border-radius: 18px; background: color-mix(in srgb, var(--bg) 88%, transparent); display: grid; place-items: center; font-size: 1.5rem; font-weight: 700; z-index: 99; pointer-events: none; text-align: center; padding: 20px; }
-  .toast { position: fixed; left: 50%; translate: -50% 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; background: var(--surface); padding: 10px 12px 10px 18px; border-radius: 14px; box-shadow: var(--shadow); z-index: 60; max-width: calc(100vw - 24px); }
-  @media (max-width: 1000px) { nav a { padding-inline: 10px; } nav :global(svg) { display: none; } }
-  @media (max-width: 800px) {
-    header { grid-template-columns: 1fr auto; }
-    nav { position: fixed; inset: auto 0 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; }
-    nav a { flex: 1; flex-direction: column; gap: 1px; font-size: .8rem; padding: 5px 2px; } nav :global(svg) { display: block; }
-    nav a[aria-current] { background: none; color: var(--go); }
-    main:not(.immersive) { padding-bottom: 90px; } .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .app:not(.immersive) { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); }
+  aside { height: 100dvh; position: sticky; top: 0; display: flex; flex-direction: column; gap: 18px; padding: 20px 12px 16px; border-right: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 5px 10px; font-weight: 650; text-decoration: none; } .brand img { border-radius: 7px; }
+  nav { display: grid; gap: 2px; flex: 1; align-content: start; }
+  nav a, .set { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: var(--r); text-decoration: none; font-weight: 550; color: var(--muted); }
+  nav a:hover, .set:hover { color: var(--ink); } nav a[aria-current], .set[aria-current] { color: var(--ink); background: var(--soft); }
+  .foot { display: grid; gap: 6px; } .by { padding: 6px 10px 0; } .by a { color: var(--ink); }
+  :global(.group) { font-size: .875rem; font-weight: 550; color: var(--muted); padding: 20px 12px 6px; }
+  .drop { position: fixed; inset: 12px; border: 3px dashed var(--ink); border-radius: 12px; background: color-mix(in srgb, var(--bg) 90%, transparent); display: grid; place-items: center; font-size: 1.4rem; font-weight: 650; z-index: 99; pointer-events: none; text-align: center; padding: 20px; }
+  .toast { position: fixed; left: 50%; translate: -50% 0; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; background: var(--surface); padding: 10px 12px 10px 18px; border-radius: 12px; box-shadow: var(--shadow); z-index: 60; max-width: calc(100vw - 24px); }
+  @media (max-width: 1100px) { .app { --side: 76px; } .brand span, .by { display: none; } .brand { padding: 5px 11px; } nav a, .set { flex-direction: column; gap: 2px; font-size: .75rem; padding: 8px 2px; } aside { padding-inline: 6px; } .foot :global(button) { width: 100%; padding: 0; } .foot :global(.t) { display: none; } }
+  @media (max-height: 480px) { .brand { display: none; } aside { padding-block: 6px; gap: 4px; overflow-y: auto; } nav a, .set { padding: 4px 2px; } .foot { gap: 2px; } }
+  @media (max-width: 640px), (max-width: 860px) and (min-height: 481px) {
+    .app:not(.immersive) { display: block; padding-bottom: calc(64px + env(safe-area-inset-bottom)); } .brand, .foot { display: none; }
+    aside { position: fixed; inset: auto 0 0; z-index: 20; height: auto; background: var(--surface); border: 0; border-top: 1px solid var(--line); padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); }
+    nav { display: flex; } nav a { flex: 1; } nav a[aria-current] { background: none; } .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
   }
 </style>

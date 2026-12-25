@@ -27,7 +27,7 @@
   }));
   const marks = $derived(new Map<number, Mark>(good ? [[midi, { color: T.ok, kind: 'good' }]] : missed !== null ? [[midi, { color: T.ok, kind: 'hint' }], [missed, { color: T.bad, kind: 'bad' }]] : []));
 </script>
-<Shell title="Read notes" {right} {total}>
+<Shell id="reading" title="Read single notes" {right} {total}>
   <h1>Play this note</h1>
   <div class="card panel"><Sheet {score} scale={1.9} staves={[hand]} /></div>
   <p class="say" aria-live="polite">{good ? `Yes, ${sayPc(midi)}` : missed !== null ? `That was ${sayPc(missed)}. This one is ${sayPc(midi)}.` : ' '}</p>

@@ -45,7 +45,7 @@
   }));
   const marks = $derived(new Map<number, Mark>(started ? [...phrase.slice(0, got).map(n => [n.midi, { color: T.ok, kind: 'good' }] as [number, Mark]), ...(got === 0 ? [[phrase[0].midi, { color: T.ok, kind: 'hint' }] as [number, Mark]] : [])] : []));
 </script>
-<Shell title={{ chords: 'Hear chords', melody: 'Play it back' }[kind] ?? 'Hear intervals'} {right} {total} keys={kind === 'melody' ? kb : undefined}>
+<Shell id="ear-{kind}" title={{ chords: 'Hear chords', melody: 'Play it back' }[kind] ?? 'Hear intervals'} {right} {total} keys={kind === 'melody' ? kb : undefined}>
   {#if !started}
     <h1>{kind === 'melody' ? 'Listen, then play it back' : 'What do you hear?'}</h1>
     <p class="muted">{kind === 'melody' ? 'The first note is marked. It gets longer as you get better.' : 'You start with a few choices. More appear once you know those.'}</p>

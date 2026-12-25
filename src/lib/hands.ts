@@ -6,7 +6,7 @@
 import { GROUP, isBlack, keyX, lb, type Hand } from './util';
 import type { Note, Score } from './score';
 
-export interface Tip { x: number; b: number; down: boolean }           // one fingertip; b = 1 on a black key, 0 on a white
+export interface Tip { x: number; b: number; w: number; down: boolean } // one fingertip; b = 1 on a black key, 0 on a white; w = 1 aiming at its key, 0 relaxed
 export interface Pose { x: number; tips: Tip[]; lift: number; under: number } // x = hand centre; tips[0] = thumb
 export interface Frame { t: number; end: number; notes: Note[]; seg: number; pose: Pose }
 /** A stretch of music the hand plays without travelling. */
@@ -115,7 +115,7 @@ function poseAt(c: number, dir: number, down: { f: number; midi: number; x: numb
     else if (a >= 0) u[i] = Math.max(u[i], u[a] + 0.8 * (i - a));
     else if (b < 5) u[i] = Math.min(u[i], u[b] - 0.8 * (b - i));
   }
-  return { x: c, lift: 0, under: 0, tips: u.map((v, i) => ({ x: v * dir, b: black[i] ? 1 : 0, down: fixed[i] })) };
+  return { x: c, lift: 0, under: 0, tips: u.map((v, i) => ({ x: v * dir, b: black[i] ? 1 : 0, w: fixed[i] ? 1 : 0, down: fixed[i] })) };
 }
 
 const ease = (p: number) => (p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p));
@@ -143,7 +143,7 @@ export function poseAtTime(plan: HandPlan, t: number): Pose | null {
     under: mv?.kind === 'under' ? Math.sin(Math.PI * Math.min(1, lead)) : 0,
     tips: a.pose.tips.map((s, k) => {
       const e = b.pose.tips[k], q = k === 0 ? lead : p;
-      return { x: mix(s.x, e.x, q), b: mix(s.b, e.b, q), down: settled ? false : s.down && sounding && q < 0.05 };
+      return { x: mix(s.x, e.x, q), b: mix(s.b, e.b, q), w: mix(s.w, e.w, q), down: settled ? false : s.down && sounding && q < 0.05 };
     }),
   };
 }

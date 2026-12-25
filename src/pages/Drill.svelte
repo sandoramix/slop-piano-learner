@@ -3,7 +3,7 @@
   import { fingerAll } from '../lib/fingering';
   import { progressionScore, scaleScore, SIGHT_LEVELS, sightPiece, type ScaleType } from '../lib/generate';
   import { player, type Result } from '../lib/player.svelte';
-  import { go } from '../lib/router.svelte';
+  import { leave } from '../lib/router.svelte';
   import type { Score } from '../lib/score';
   import { logDrill, markDone, progress } from '../lib/store.svelte';
   import type { Hand } from '../lib/util';
@@ -21,7 +21,7 @@
   const [kind, a = '', b = '', c = '', d = '', e = ''] = arg.split('/');
   const generated = kind === 'scales' || kind === 'progressions' || kind === 'sight';
   let ready = $state(false), said = $state(''), title = $state(''), round = $state(0);
-  const back = () => go('practice');
+  const back = () => leave('practice', kind);
 
   function make(): Score {
     if (kind === 'scales') return scaleScore({ type: (a || 'five') as ScaleType, pc: +b || 0, hands: (c || 'both') as Hand | 'both', octaves: +d || 1, contrary: e === '1', bpm: 72 });

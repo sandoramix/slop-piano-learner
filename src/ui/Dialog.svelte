@@ -15,12 +15,12 @@
 </dialog>
 
 <style>
-  dialog { border: 0; padding: 0; background: var(--bg); color: var(--ink); border-radius: 16px; width: min(560px, calc(100vw - 24px)); max-height: min(86dvh, 820px); box-shadow: var(--shadow); overflow: hidden; }
+  dialog { border: 0; padding: 0; background: var(--surface); color: var(--ink); border-radius: 12px; width: min(560px, calc(100vw - 24px)); max-height: min(86dvh, 820px); box-shadow: var(--shadow); overflow: hidden; }
   dialog[open] { display: flex; }
   dialog::backdrop { background: rgb(0 0 0 / .45); }
   .box { display: flex; flex-direction: column; width: 100%; min-height: 0; }
   header { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 20px; }
-  .body { overflow-y: auto; padding: 6px 20px 22px; overscroll-behavior: contain; display: grid; gap: 14px; align-content: start; }
-  .side { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; border-radius: 16px 0 0 16px; width: min(420px, 100vw); }
+  .body { overflow-y: auto; padding: 6px 20px 22px; overscroll-behavior: contain; display: grid; gap: 16px; align-content: start; }
+  .side { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; border-radius: 0; width: min(420px, 100vw); }
   @media (max-width: 600px) { .side { margin: auto 0 0; height: auto; max-height: 82dvh; width: 100vw; max-width: 100vw; border-radius: 16px 16px 0 0; } }
 </style>

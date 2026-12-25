@@ -2,7 +2,7 @@
   import PlayerView from '../ui/PlayerView.svelte';
   import { songTitle } from '../lib/names.svelte';
   import { player } from '../lib/player.svelte';
-  import { go, href } from '../lib/router.svelte';
+  import { href, leave } from '../lib/router.svelte';
   import { markDone, openSong, recordRun } from '../lib/store.svelte';
   let { id }: { id: string } = $props();
   let state = $state<'loading' | 'ready' | string>('loading');
@@ -13,7 +13,7 @@
   });
 </script>
 {#if state === 'ready'}
-  <PlayerView title={songTitle(id)} onback={() => go('songs')} onresult={r => { if (r.mode === 'demo') return; recordRun(id, { ...r, timed: r.mode === 'along' }); markDone('song'); }} />
+  <PlayerView title={songTitle(id)} onback={() => leave('songs', id)} onresult={r => { if (r.mode === 'demo') return; recordRun(id, { ...r, timed: r.mode === 'along' }); markDone('song'); }} />
 {:else}
   <div class="page">{#if state === 'loading'}<p class="muted">Loading…</p>{:else}<h1>This song did not open</h1><p>{state}</p><p><a class="btn" href={href('songs')}>Back to songs</a></p>{/if}</div>
 {/if}

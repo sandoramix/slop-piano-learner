@@ -1,6 +1,7 @@
 # Piano Practice
 
 Learn and practise piano in the browser. Free, no account, no ads, nothing leaves your device.
+Built by [sandoramix](https://github.com/sandoramix).
 It listens to your piano (microphone or MIDI), waits for you, and shows both hands on the keyboard:
 where they are, and how to get to the next place.
 
@@ -26,14 +27,14 @@ For GitHub Pages, set Settings → Pages → Source to **GitHub Actions**. `.git
 ## What is in it
 
 - **Today**: a short daily plan: warm-up, next lesson, a review that is due, something new to read, your song. Daily goal and streak.
-- **Learn**: 31 short lessons, from finding C to improvising over chords. Finished lessons come back for review after 1, 3, 7, 16, 35 and 90 days.
+- **Course**: 31 short lessons, from finding C to improvising over chords. Finished lessons come back for review after 1, 3, 7, 16, 35 and 90 days.
 - **Songs**: public-domain classics and bundled files, plus your own MusicXML (`.musicxml`, `.xml`, `.mxl`) and MIDI (`.mid`).
   - Modes: *Wait for me*, *In time* (graded on notes and timing), *No rhythm*, *Listen*.
   - Falling notes, engraved sheet music, or both.
-  - Hands drawn on the keys with finger numbers. Before a change of position an outline shows where the hand goes, with an arrow and a label such as "Shift 4 keys right" or "Thumb under finger 3". The coloured band in the falling notes is the area the hand covers.
+  - Hands on the keys with finger numbers, as a 2D drawing or shaded 3D. Before a change of position an outline shows where the hand goes, with an arrow and a label such as "Shift 4 keys right" or "Thumb under finger 3". The coloured band in the falling notes is the area the hand covers.
   - *Moves* lists the hand shifts of a piece, hardest first. Pick one to loop it slowly.
   - One hand at a time, any range of bars, loop with rising tempo, trouble bars marked, three arrangement levels, octave shift, metronome.
-- **Practice**: scales and arpeggios in every key with standard fingering, chords and inversions, progressions, sight reading that adapts its level, note reading, rhythm tapping, ear training, free play with chord names, scale lights and recording to MIDI.
+- **Exercises**: scales and arpeggios in every key with standard fingering, chords and inversions, progressions, sight reading that adapts its level, note reading, rhythm tapping, ear training, free play with chord names, scale lights and recording to MIDI.
 - **Progress**: practice time, reading level, weak notes, results per song.
 - Notes are called Do Re Mi, До Ре Мі or C D E: Settings → Display → Note names.
 - Works offline once loaded, installs on phones, light and dark theme, backup to a file.
@@ -45,7 +46,7 @@ Keys: Space plays and pauses, ← → step through notes, with Shift through bar
 
 ```
 src/lib/            the engine: score model, parsers, fingering, hand positions, player, input, audio
-src/lib/draw/       canvas drawing: keyboard with hands, falling notes, overview
+src/lib/draw/       drawing: keyboard with modelled hands (three.js), falling notes, overview
 src/lib/engrave.ts  sheet music (VexFlow)
 src/lib/curriculum.ts   the lessons, as plain data
 src/lib/generate.ts     scales, chords, progressions, sight-reading pieces, rhythms
@@ -141,4 +142,4 @@ Don't assume you may redistribute them.
 
 ## License
 
-MIT for the code, see `LICENSE`. The bundled MIDI files are not covered.
+MIT for the code, see `LICENSE`. The bundled MIDI files are not covered. The hand models in `public/hands` come from [webxr-input-profiles](https://github.com/immersive-web/webxr-input-profiles) (MIT, see `public/hands/LICENSE.txt`).

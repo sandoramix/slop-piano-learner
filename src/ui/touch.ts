@@ -1,10 +1,9 @@
 // Mouse and multi-touch playing on a keyboard canvas. Sliding moves to the next key.
-import { keyAt, type Cam } from '../lib/draw/keys';
 import { input } from '../lib/input.svelte';
 
-export function pianoTouch(el: HTMLCanvasElement, view: () => { cam: Cam; withHands: boolean }) {
+export function pianoTouch(el: HTMLCanvasElement, hit: (x: number, y: number) => number | null) {
   const down = new Map<number, number | null>();
-  const at = (e: PointerEvent) => { const r = el.getBoundingClientRect(), v = view(); return keyAt(el, v.cam, v.withHands, e.clientX - r.left, e.clientY - r.top); };
+  const at = (e: PointerEvent) => { const r = el.getBoundingClientRect(); return hit(e.clientX - r.left, e.clientY - r.top); };
   const start = (e: PointerEvent) => { e.preventDefault(); el.setPointerCapture(e.pointerId); const m = at(e); down.set(e.pointerId, m); if (m !== null) input.press(m); };
   const move = (e: PointerEvent) => {
     if (!down.has(e.pointerId)) return;

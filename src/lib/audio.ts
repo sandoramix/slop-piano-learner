@@ -38,7 +38,8 @@ function instrument(id: string): Player | null {
 /** Start downloading the chosen sound (needs a tap first on most phones). */
 export const warmUp = () => { instrument(prefs.inst); };
 
-function synth(m: number, dur: number, when: number) {
+type Stop = () => void;
+function synth(m: number, dur: number, when: number): Stop {
   const c = ctx(), t = when, g = c.createGain(), f = freqOf(m), len = Math.max(0.35, dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28 * prefs.volume / 127, t + 0.008);
   g.gain.exponentialRampToValueAtTime(0.001, t + len + 0.25); g.connect(c.destination);
@@ -46,15 +47,19 @@ function synth(m: number, dur: number, when: number) {
     const o = c.createOscillator(), og = c.createGain();
     o.type = type; o.frequency.value = f * k; og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + len + 0.3);
   }
+  return () => g.disconnect();
 }
-export function tone(m: number, dur = 0.6, vel = 80, delay = 0) {
+export function tone(m: number, dur = 0.6, vel = 80, delay = 0): Stop {
   const c = ctx(), when = c.currentTime + delay, p = instrument(prefs.inst);
-  if (p) p.start({ note: m, velocity: vel, time: when, duration: dur }); else synth(m, dur, when);
+  return p ? p.start({ note: m, velocity: vel, time: when, duration: dur }) : synth(m, dur, when);
 }
+let phrase: Stop[] = [];
+/** Silence the example that is playing. */
+export function stopPhrase() { if (!phrase.length) return; phrase.forEach(s => s()); phrase = []; quiet.until = Math.min(quiet.until, performance.now() + 400); }
 /** App-played examples: also keeps the mic from hearing them. Returns how long it takes, in seconds. */
 export function playPhrase(notes: { midi: number; t: number; d: number }[]): number {
-  let end = 0;
-  notes.forEach(n => { tone(n.midi, n.d, 80, n.t + 0.05); end = Math.max(end, n.t + n.d); });
+  stopPhrase(); let end = 0;
+  notes.forEach(n => { phrase.push(tone(n.midi, n.d, 80, n.t + 0.05)); end = Math.max(end, n.t + n.d); });
   quiet.until = Math.max(quiet.until, performance.now() + (end + 0.5) * 1000);
   return end;
 }

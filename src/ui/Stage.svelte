@@ -1,6 +1,6 @@
 <script lang="ts">
   // What you look at while playing: sheet music and/or falling notes, above a keyboard with your hands on it.
-  import { camFor, drawKeys, fitRange, type Cam, type HandView, type Mark } from '../lib/draw/keys';
+  import { camFor, fitRange, phoneRange, type Cam, type HandView, type Mark } from '../lib/draw/keys';
   import { drawLane } from '../lib/draw/lane';
   import { handColor, T } from '../lib/draw/theme';
   import { nextMove, poseAtTime } from '../lib/hands';
@@ -9,19 +9,24 @@
   import { prefs } from '../lib/store.svelte';
   import { clamp, keyX, type Hand } from '../lib/util';
   import Sheet from './Sheet.svelte';
-  import { pianoTouch } from './touch';
+  import Piano from './Piano.svelte';
 
   /** blind = reading test: nothing on the keyboard gives the notes away */
-  let { view = prefs.view, blind = false, tall = true }: { view?: 'falling' | 'sheet' | 'both'; blind?: boolean; tall?: boolean } = $props();
-  let lane = $state<HTMLCanvasElement>(), keys: HTMLCanvasElement, wide = $state(900);
+  let { view: asked = prefs.view, blind = false, tall = true }: { view?: 'falling' | 'sheet' | 'both'; blind?: boolean; tall?: boolean } = $props();
+  let lane = $state<HTMLCanvasElement>(), keys: Piano, wide = $state(900), shown = $state(21);
+  // a phone on its side has no room for both views
+  const flat = matchMedia('(max-height: 480px)'); let short = $state(flat.matches);
+  $effect(() => { const f = () => (short = flat.matches); flat.addEventListener('change', f); return () => flat.removeEventListener('change', f); });
+  const view = $derived(short && asked === 'both' ? 'sheet' : asked);
   const withHands = $derived(prefs.hands && !blind);
   const cam: Cam = { x0: 0, n: 21 };
   let full: Cam = { x0: 0, n: 21 }, dragged = 0;
 
   $effect(() => {                                       // the piece or the screen changed: choose the visible keys
     void player.version; const sc = player.score; if (!sc) return;
-    full = camFor(...fitRange(sc.lo, sc.hi, wide < 560 ? 24 : 36));
+    full = camFor(...(wide < 560 ? phoneRange : fitRange)(sc.lo, sc.hi));
     cam.n = prefs.kb === 'fit' ? full.n : Math.min(full.n, Math.max(8, wide / 44));
+    shown = cam.n;
     cam.x0 = clamp(keyX(sc.notes[0]?.midi ?? 60) - cam.n / 2, full.x0, full.x0 + full.n - cam.n); dragged = 0;
   });
   function hands(now: number): HandView[] {
@@ -54,7 +59,7 @@
       }
       for (const [m, f] of player.flashes) { if (f.until < now) player.flashes.delete(m); else marks.set(m, { color: f.kind === 'good' ? T.ok : T.bad, kind: f.kind }); }
       if (lane && view !== 'sheet') drawLane(lane, cam);
-      drawKeys(keys, { cam, marks, held: input.active, labels: prefs.labels, hands: withHands ? hands(now) : [], calm: prefs.calm, now }, withHands);
+      keys?.draw({ cam, marks, held: input.active, labels: prefs.labels, hands: withHands ? hands(now) : [], flat: prefs.handStyle === '2d', calm: prefs.calm, now }, withHands);
     };
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
   });
@@ -63,7 +68,7 @@
   const drag = (e: PointerEvent) => { if (!from) return; dragged = performance.now() + 4000; cam.x0 = clamp(from.x0 - (e.clientX - from.x) / wide * cam.n, full.x0, full.x0 + full.n - cam.n); };
 </script>
 
-<div class={[`stage ${view} ${prefs.kbSize}`, { tall, withHands }]}>
+<div class={[`stage lacquer ${view} ${prefs.kbSize}`, { tall, withHands }]}>
   {#if view !== 'falling' && player.score}
     <div class="paper"><Sheet score={player.score} version={player.version} live fingers={prefs.sheetFingers && !blind} onbar={i => player.seekBar(i)} /></div>
   {/if}
@@ -71,7 +76,7 @@
     <canvas class={['lane', { zoomed: prefs.kb !== 'fit' }]} bind:this={lane} aria-hidden="true"
       onpointerdown={e => { if (prefs.kb !== 'fit') { from = { x: e.clientX, x0: cam.x0 }; lane!.setPointerCapture(e.pointerId); } }} onpointermove={drag} onpointerup={() => (from = null)} onpointercancel={() => (from = null)}></canvas>
   {/if}
-  <canvas class="keys" bind:this={keys} bind:clientWidth={wide} use:pianoTouch={() => ({ cam, withHands })} aria-label="Piano keyboard. Click keys, or use the letter keys A to K."></canvas>
+  <div class="keys" style:max-height="{(withHands ? 9.4 : 5) * wide / shown}px"><Piano bind:this={keys} bind:width={wide} /></div>
 </div>
 
 <style>
@@ -79,9 +84,10 @@
   .tall { flex: 1; height: auto; }
   .lane { flex: 1 1 0; min-height: 60px; width: 100%; height: 0; display: block; }
   .zoomed { touch-action: none; cursor: grab; }
-  .paper { position: relative; flex: 1 1 0; min-height: 90px; background: var(--surface); }
+  .paper { position: relative; flex: 1 1 0; min-height: 90px; }
   .both .paper { flex: 1.15 1 0; border-bottom: 1px solid var(--line); }
   .keys { flex: none; width: 100%; display: block; touch-action: none; height: calc(clamp(84px, 19vh, 165px) * var(--kh)); }
-  .withHands .keys { height: calc(clamp(112px, 29vh, 250px) * var(--kh)); }
+  .withHands .keys { height: calc(clamp(170px, 43vh, 390px) * var(--kh)); }
+  @media (max-height: 480px) { .keys { height: 130px; } .withHands .keys { height: calc(50vh * var(--kh)); } .lane { min-height: 40px; } }
   .small { --kh: .8; } .mini { --kh: .62; }
 </style>
