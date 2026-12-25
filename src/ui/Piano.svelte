@@ -21,7 +21,7 @@
 </div>
 <style>
   .piano { position: relative; width: 100%; height: 100%; overflow: hidden; }
-  i { position: absolute; inset: 0 0 auto; height: 22px; pointer-events: none; background: linear-gradient(#0c0c0e 0 5px, rgb(0 0 0 / .5) 5px, rgb(0 0 0 / .12) 60%, transparent); } i::before { content: ''; position: absolute; inset: 4px 0 auto; height: 1px; background: rgb(255 255 255 / .22); }
+  i { position: absolute; inset: 0 0 auto; height: 22px; pointer-events: none; background: linear-gradient(#060a1a 0 5px, rgb(0 0 0 / .5) 5px, rgb(0 0 0 / .12) 60%, transparent); } i::before { content: ''; position: absolute; inset: 4px 0 auto; height: 1px; background: rgb(255 255 255 / .22); }
   .crop canvas { mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }   /* the hand fades out below the fingers */
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .over { touch-action: none; }
 </style>

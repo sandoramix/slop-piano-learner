@@ -1,6 +1,7 @@
 <script lang="ts">
   import Plus from '@lucide/svelte/icons/plus';
   import Dialog from '../ui/Dialog.svelte';
+  import Level from '../ui/Level.svelte';
   import Row from '../ui/Row.svelte';
   import Seg from '../ui/Seg.svelte';
   import Song from '../ui/detail/Song.svelte';
@@ -36,7 +37,7 @@
     {#each groups as { g, name: title, list } (g)}
       <h2 class="group">{title}</h2>
       {#each list as s (s.id)}<Row href={href('songs', s.id)} title={songTitle(s.id)} sub={s.credit} current={s.id === id}>
-        {#snippet end()}{#if progress.songs[s.id]?.stars}<Stars n={progress.songs[s.id].stars} size={14} />{:else}{levelWord(levelOf(s))}{/if}{/snippet}</Row>{/each}
+        {#snippet end()}{#if progress.songs[s.id]?.stars}<Stars n={progress.songs[s.id].stars} size={14} />{:else}<Level n={levelOf(s)} />{/if}{/snippet}</Row>{/each}
     {:else}<p class="none muted">No song matches. Try another word, or add the song yourself.</p>{/each}
   {/snippet}
   <Song {id} onremove={id.startsWith('l:') ? () => (removing = songInfo(id)!) : undefined} />

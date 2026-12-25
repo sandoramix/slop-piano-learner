@@ -41,6 +41,7 @@ export function drawLane(cv: HTMLCanvasElement, cam: Cam) {
   const { g, W, H } = p, free = player.mode === 'free', { pos, steps, startT, endT } = player;
   boxes = []; PPS = clamp(H / 2.3, 80, 150);
   g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
+  const glow = g.createLinearGradient(0, H * 0.35, 0, H); glow.addColorStop(0, 'rgb(64 96 220 / 0)'); glow.addColorStop(1, 'rgb(64 96 220 / .2)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
   // octave guides
   g.strokeStyle = T.soft; g.lineWidth = 1;
   for (let o = Math.floor(cam.x0 / 7) * 7; o <= cam.x0 + cam.n; o += 7) for (const k of [0, 3]) {

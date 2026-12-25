@@ -130,7 +130,7 @@
   .lesson { height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   header { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(120px, 420px) minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-bottom: 1px solid var(--line); } header > :global(button:last-of-type) { justify-self: end; }
   .name { display: grid; line-height: 1.3; min-width: 0; } .name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bar { display: flex; gap: 4px; } .bar li { flex: 1; height: 6px; border-radius: 3px; background: var(--soft); } .bar .past { background: var(--ok); } .bar .cur { background: var(--ink); }
+  .bar { display: flex; gap: 4px; } .bar li { flex: 1; height: 6px; border-radius: 3px; background: var(--soft); } .bar .past { background: var(--ok); } .bar .cur { background: var(--go); }
   .body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; background: var(--surface); }
   .body > :not(.kbd, :global(.stage), .side) { width: 100%; max-width: 760px; margin-inline: auto; padding-inline: var(--pad); }
   .text { display: grid; gap: 12px; margin-top: auto; padding-top: 20px; } .body:has(.kbd) .text { margin-block: auto; padding-bottom: 20px; } .body:not(:has(.kbd)):not(.playing)::after { content: ''; margin-bottom: auto; }

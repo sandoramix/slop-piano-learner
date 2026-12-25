@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Flame from '@lucide/svelte/icons/flame';
   import Check from '@lucide/svelte/icons/check';
   import { KEYS, SIGHT_LEVELS } from '../lib/generate';
   import { LESSONS, nextLesson } from '../lib/curriculum';
@@ -35,13 +36,19 @@
 </script>
 
 <Split title="Today" sub={left.length ? `${plural(left.reduce((a, p) => a + p.min, 0), 'minute')} left. Go from top to bottom.` : 'All done. Anything more is for fun.'} page="today" open={!!route.arg}>
+  {#snippet tools()}
+    {@const share = Math.min(1, min / prefs.goal)}
+    <div class="goal">
+      <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="27" /><circle class="fill" cx="32" cy="32" r="27" pathLength="100" stroke-dasharray="{share * 100} 100" />{#if share >= 1}<path d="M22 33l7 7 14-15" />{:else}<text x="32" y="39">{min}</text>{/if}</svg>
+      <div><b>{share >= 1 ? 'Goal reached' : min ? `${prefs.goal - min} minutes to go` : `${prefs.goal} minutes today`}</b><span class="small muted">{#if run > 1}<Flame size={15} fill="currentColor" /> {run} days in a row{:else if run}Come back tomorrow to start a streak{:else}Two minutes are enough to start a streak{/if}</span></div>
+    </div>
+  {/snippet}
   {#snippet list()}
-    {#each plan as p, i (p.id)}<Row href={href('today', p.id)} title={p.title} sub={p.sub} current={p === cur}>
+    {#each plan as p, i (p.id)}<Row href={href('today', p.id)} title={p.title} sub={p.sub} current={p === cur} done={isDone(p.id)}>
       {#snippet lead()}{#if isDone(p.id)}<Check size={18} strokeWidth={3} aria-label="Done" />{:else}{i + 1}{/if}{/snippet}{#snippet end()}{p.min} min{/snippet}</Row>{/each}
     <h2 class="group">This week</h2>
     <!-- seven piano keys, filled as high as the minutes played -->
     <ol class="week">{#each week as d, i (i)}<li class={{ now: i === 6 }} aria-label="{d.full}: {d.min} minutes"><i style:height="{Math.min(100, d.min / prefs.goal * 100)}%"></i><span>{d.d}</span></li>{/each}</ol>
-    <p class="small muted say">{min} of {prefs.goal} minutes today{run > 1 ? `. ${run} days in a row` : ''}.</p>
     {#if offerApk()}<p class="small muted say">On Android, <a href={APK_URL}>install the app</a>. It can also listen to what other apps play.</p>{/if}
   {/snippet}
   {#key cur.id + cur.what}
@@ -49,7 +56,9 @@
   {/key}
 </Split>
 <style>
-  .week { display: flex; gap: 2px; margin: 4px 12px 12px; padding: 5px 5px 0; background: #131315; border-radius: 7px; padding-bottom: 5px; } .week li { position: relative; flex: 1; height: 84px; background: var(--key-white); border-radius: 2px 2px 5px 5px; overflow: hidden; color: #131315; }
+  .week { display: flex; gap: 2px; margin: 4px 12px 12px; padding: 5px 5px 0; background: var(--stage); border-radius: 8px; padding-bottom: 5px; } .week li { position: relative; flex: 1; height: 84px; background: var(--key-white); border-radius: 2px 2px 5px 5px; overflow: hidden; color: #131315; }
   .week i { position: absolute; inset: auto 0 0; background: var(--right); } .week span { position: absolute; inset: auto 0 5px; text-align: center; font-size: .8125rem; } .now span { font-weight: 800; }
+  .goal { display: flex; align-items: center; gap: 14px; padding: 12px; margin-top: 4px; border-radius: 14px; background: var(--soft); } .goal div { display: grid; gap: 1px; } .goal b { font-size: 1.0625rem; font-weight: 650; } .goal span { display: inline-flex; align-items: center; gap: 5px; } .goal :global(.lucide) { color: var(--right-ink); }
+  svg { flex: none; } circle { fill: none; stroke: var(--line); stroke-width: 7; } .fill { stroke: var(--go); stroke-linecap: round; rotate: -90deg; transform-origin: center; transition: stroke-dasharray .5s; } text { fill: var(--ink); font: 700 20px var(--font); text-anchor: middle; } path { fill: none; stroke: var(--right-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .say { padding: 0 12px 6px; }
 </style>

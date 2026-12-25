@@ -15,7 +15,7 @@ function write(key: string, v: unknown): boolean {
 
 // ---------- settings ----------
 export interface Prefs {
-  theme: 'auto' | 'light' | 'dark';
+  theme: 'auto' | 'light' | 'dark'; look: number;   // look: which design the theme was chosen in
   view: 'falling' | 'sheet' | 'both';
   kb: 'fit' | 'zoom' | 'follow';
   kbSize: 'full' | 'small' | 'mini';
@@ -31,14 +31,16 @@ export interface Prefs {
   goal: number;                                  // minutes a day
 }
 const DEFAULTS: Prefs = {
-  theme: 'auto', view: 'falling', kb: 'fit', kbSize: 'full', labels: 'c', names: 'doremi', noteText: 'fing',
+  theme: 'dark', look: 2, view: 'falling', kb: 'fit', kbSize: 'full', labels: 'c', names: 'doremi', noteText: 'fing',
   hands: true, handStyle: '2d', ribbon: true, sheetNums: true,
   calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   clef: 'auto', staff: true, inst: 'piano', volume: 100,
   micId: '', sens: 60, lat: 120, anyOct: false, midiIn: 'all', midiSound: false,
   orient: 'auto', noRotate: false, goal: 15,
 };
-export const prefs = $state<Prefs>({ ...DEFAULTS, ...read<Partial<Prefs>>(PREF_KEY, {}) });
+const saved = read<Partial<Prefs>>(PREF_KEY, {});
+if (saved.look !== 2) { saved.look = 2; if (saved.theme === 'auto') delete saved.theme; }   // "auto" was only the old default: dark comes first now
+export const prefs = $state<Prefs>({ ...DEFAULTS, ...saved });
 handSettings.staffOrder = prefs.staff;
 
 // ---------- progress ----------
@@ -185,6 +187,18 @@ export async function importFile(file: File): Promise<string> {
   return saveSong(sc);
 }
 export const addMelody = (title: string, notes: string) => saveSong(simpleScore(title || 'My melody', notes));
+
+// ---------- reset ----------
+export interface Wipe { progress: boolean; songs: boolean; prefs: boolean }
+/** Deletes the chosen saves for good. */
+export function resetSaves(w: Wipe) {
+  if (w.progress) Object.assign(progress, emptyProgress());
+  if (w.songs) {
+    for (const k of Object.keys(songs.mine)) { delete songs.mine[k]; delete progress.songs['l:' + k]; }
+    write(LIB_KEY, {});
+  }
+  if (w.prefs) { Object.assign(prefs, DEFAULTS); handSettings.staffOrder = prefs.staff; }
+}
 
 // ---------- backup ----------
 export const exportBackup = () => JSON.stringify({ app: 'piano-practice', v: 1, prefs: $state.snapshot(prefs), progress: $state.snapshot(progress), songs: $state.snapshot(songs.mine) });

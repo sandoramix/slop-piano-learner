@@ -24,7 +24,7 @@
 </script>
 <Split title="Progress" sub="Stored in this browser only" page="progress" open={!!route.arg}>
   {#snippet list()}{#each PARTS as [id, title, sub] (id)}<Row href={href('progress', id)} {title} {sub} current={id === part} />{/each}
-    <p class="small muted note"><a href={href('settings', 'backup')}>Save a backup</a> now and then.</p>{/snippet}
+    <p class="small muted note"><a href={href('settings', 'backup')}>Backup and reset</a></p>{/snippet}
   {#if part === 'time'}<Detail title="Practice time" text={day !== null ? `${days[day].text}: ${days[day].min} min, ${plural(days[day].notes, 'note')}` : `${sum} minutes in the last four weeks${streak() > 1 ? `, ${streak()} days in a row` : ''}.`}>
     <section><div class="bars" role="group" aria-label="Minutes per day" onpointerleave={() => (day = null)}>
       <i class="goal" style:bottom="{prefs.goal / top * 100}%"><span>goal {prefs.goal} min</span></i>
@@ -51,11 +51,11 @@
 <style>
   .head { justify-content: space-between; }
   .bars { position: relative; display: flex; align-items: stretch; height: 170px; border-bottom: 1px solid var(--line); }
-  .day { all: unset; flex: 1; display: flex; align-items: end; padding-inline: 1px; box-sizing: border-box; } .day b { width: 100%; max-width: 24px; margin: 0 auto; background: var(--ink); border-radius: 4px 4px 0 0; } .day:hover, .day:focus-visible { background: var(--soft); }
+  .day { all: unset; flex: 1; display: flex; align-items: end; padding-inline: 1px; box-sizing: border-box; } .day b { width: 100%; max-width: 24px; margin: 0 auto; background: var(--go); border-radius: 4px 4px 0 0; } .day:hover, .day:focus-visible { background: var(--soft); }
   .goal { position: absolute; inset-inline: 0; border-top: 1px dashed var(--muted); pointer-events: none; } .goal span { position: absolute; left: 0; bottom: 2px; background: var(--surface); padding-right: 4px; font-size: .85rem; font-style: normal; color: var(--muted); }
   table { border-collapse: collapse; margin-top: 8px; } td, th { text-align: left; padding: 3px 24px 3px 0; } summary { cursor: pointer; }
   .note { padding: 14px 12px; } .unit a { flex: 0 0 13em; } .track { flex: 1; height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; } .track i { display: block; height: 100%; background: var(--ok); }
-  .line { position: relative; height: 130px; touch-action: pan-y; } .line svg { width: 100%; height: 100%; display: block; } .line line { stroke: var(--soft); vector-effect: non-scaling-stroke; } .line polyline { fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
-  .line span { position: absolute; left: 0; line-height: 1; } .line em { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
+  .line { position: relative; height: 130px; touch-action: pan-y; } .line svg { width: 100%; height: 100%; display: block; } .line line { stroke: var(--soft); vector-effect: non-scaling-stroke; } .line polyline { fill: none; stroke: var(--right-ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  .line span { position: absolute; left: 0; line-height: 1; } .line em { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--right-ink); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
   .weak li { display: flex; align-items: center; gap: 12px; padding: 7px 0; flex-wrap: wrap; } .weak li + li { border-top: 1px solid var(--soft); } .weak li > :global(:last-child) { margin-left: auto; }
 </style>

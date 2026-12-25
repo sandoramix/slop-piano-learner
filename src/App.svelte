@@ -88,7 +88,7 @@
   .find { justify-content: flex-start; color: var(--muted); font-weight: 450; padding: 0 10px; } .find kbd { margin-left: auto; }
   nav { display: grid; gap: 2px; flex: 1; align-content: start; }
   nav a, .set { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: var(--r); text-decoration: none; font-weight: 550; color: var(--muted); }
-  nav a:hover, .set:hover { color: var(--ink); } nav a[aria-current], .set[aria-current] { color: var(--ink); background: var(--soft); }
+  nav a:hover, .set:hover { color: var(--ink); } nav a[aria-current], .set[aria-current] { color: var(--ink); background: var(--soft); } nav a[aria-current] :global(svg), .set[aria-current] :global(svg) { color: var(--right-ink); }
   .foot { display: grid; gap: 6px; } .by { padding: 6px 10px 0; } .by a { color: var(--ink); }
   :global(.group) { font-size: .875rem; font-weight: 550; color: var(--muted); padding: 20px 12px 6px; }
   .drop { position: fixed; inset: 12px; border: 3px dashed var(--ink); border-radius: 12px; background: color-mix(in srgb, var(--bg) 90%, transparent); display: grid; place-items: center; font-size: 1.4rem; font-weight: 650; z-index: 99; pointer-events: none; text-align: center; padding: 20px; }
