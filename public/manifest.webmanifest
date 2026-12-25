@@ -7,8 +7,8 @@
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#0b1129",
-  "theme_color": "#0b1129",
+  "background_color": "#120a29",
+  "theme_color": "#120a29",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

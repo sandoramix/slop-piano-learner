@@ -2,6 +2,7 @@
 // until they are ready, or offline, a small built-in synth plays instead.
 import { CacheStorage, ElectricPiano, Soundfont, SplendidGrandPiano } from 'smplr';
 import { freqOf } from './util';
+import { strike } from './glow';
 import { prefs } from './store.svelte';
 
 let actx: AudioContext | null = null;
@@ -76,6 +77,10 @@ function synth(m: number, dur: number, when: number): Stop {
 /** How hard to play a note: as in the file, or else the melody a little stronger than the accompaniment. */
 export const touch = (n: { v?: number; hand?: string }) => (n.v ? Math.min(118, Math.max(48, n.v)) : n.hand === 'L' ? 80 : 96);
 export function tone(m: number, dur = 0.6, vel = 92, delay = 0): Stop {
+  const dark = strike(m, vel, delay), stop = sound(m, dur, vel, delay);
+  return () => { dark(); stop(); };
+}
+function sound(m: number, dur: number, vel: number, delay: number): Stop {
   const c = ctx(), when = c.currentTime + delay, main = instrument(prefs.inst); if (!main) return synth(m, dur, when);
   if (prefs.inst !== 'piano') return main.start({ note: m, velocity: vel, time: when, duration: dur });
   const layer = vel < 72 ? 'piano-soft' : vel > 106 ? 'piano-strong' : 'piano', p = loaded.get(layer)?.ok ? (instrument(layer) ?? main) : main;

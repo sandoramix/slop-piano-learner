@@ -1,14 +1,14 @@
 // Canvas colours, read from the page's CSS variables so both themes come from one place (app.css).
 export const T = {
   bg: '', surface: '', ink: '', muted: '', line: '', soft: '', R: '', L: '', ok: '', bad: '', mark: '', onHand: '',
-  keyW: '', keyB: '', keyLine: '', keyInk: '', font: '', felt: '',
+  keyW: '', keyB: '', keyLine: '', keyInk: '', font: '', felt: '', glow: '',
 };
 export function refreshTheme() {
   const s = getComputedStyle(document.documentElement), v = (n: string) => s.getPropertyValue(n).trim();
   Object.assign(T, {
     bg: v('--stage'), surface: v('--stage-surface'), ink: v('--stage-ink'), muted: v('--stage-muted'), line: v('--stage-line'), soft: v('--stage-soft'),
     R: v('--right'), L: v('--left'), ok: v('--stage-ok'), bad: v('--stage-bad'), mark: v('--stage-ink'), onHand: v('--on-hand'),
-    keyW: v('--key-white'), keyB: v('--key-black'), keyLine: v('--key-line'), keyInk: v('--key-ink'), font: v('--font'), felt: v('--stage-line'),
+    keyW: v('--key-white'), keyB: v('--key-black'), keyLine: v('--key-line'), keyInk: v('--key-ink'), font: v('--font'), felt: v('--stage-line'), glow: v('--glow'),
   });
 }
 export const handColor = (h: string) => (h === 'L' ? T.L : T.R);

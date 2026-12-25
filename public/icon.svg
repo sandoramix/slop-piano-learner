@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0f1836"/>
+  <rect width="512" height="512" fill="#1a0f36"/>
   <!-- kept inside the central 60% so round launcher masks never crop it -->
   <rect x="116" y="126" width="88" height="260" rx="14" fill="#5b9bff"/>
   <rect x="212" y="126" width="88" height="260" rx="14" fill="#fbfaf6"/>
   <rect x="308" y="126" width="88" height="260" rx="14" fill="#ffc21a"/>
-  <rect x="176" y="112" width="64" height="164" rx="12" fill="#0f1836"/>
-  <rect x="272" y="112" width="64" height="164" rx="12" fill="#0f1836"/>
+  <rect x="176" y="112" width="64" height="164" rx="12" fill="#1a0f36"/>
+  <rect x="272" y="112" width="64" height="164" rx="12" fill="#1a0f36"/>
 </svg>

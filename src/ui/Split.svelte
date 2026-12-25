@@ -29,7 +29,7 @@
   .list { overflow-y: auto; border-right: 1px solid var(--line); padding: 0 12px 24px; scrollbar-width: thin; }
   header { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 22px 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } header :global(.seg) { justify-self: start; } h1 { font-size: 1.5rem; }
   .top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; } .phone { display: none; }
-  .detail { overflow-y: auto; background: var(--surface); scrollbar-width: thin; } .back { display: none; }
+  .detail { overflow-y: auto; background: color-mix(in srgb, var(--surface) 62%, transparent); scrollbar-width: thin; } .back { display: none; }
   @media (max-width: 1000px) { .split { grid-template-columns: 280px minmax(0, 1fr); } header :global(.seg button) { padding-inline: 8px; } }
   @media (max-height: 480px) { header { padding-top: 10px; } }
   @media (max-width: 640px), (max-width: 860px) and (min-height: 481px) {

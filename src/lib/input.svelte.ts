@@ -3,6 +3,7 @@
 import { ctx, quiet, tone, warmUp } from './audio';
 import { WORKLET_SRC } from './pcm-worklet';
 import { prefs } from './store.svelte';
+import { strike } from './glow';
 import { dropOvertones, freqOf, HIGHEST, LOWEST } from './util';
 
 export type Source = 'midi' | 'mic' | 'touch';
@@ -69,7 +70,7 @@ class Input {
   get listening() { return this.mic === 'on' || this.midi.length > 0; }
 
   private emit(m: number, src: Source) {
-    this.lastPlayed = performance.now(); this.presses++;
+    this.lastPlayed = performance.now(); this.presses++; strike(m);
     this.pressFns.forEach(f => f(m, src));
     if (src !== 'mic') this.playFns.forEach(f => f([m], src));
   }

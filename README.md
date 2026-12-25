@@ -37,7 +37,7 @@ For GitHub Pages, set Settings → Pages → Source to **GitHub Actions**. `.git
 - **Exercises**: scales and arpeggios in every key with standard fingering, chords and inversions, progressions, sight reading that adapts its level, note reading, rhythm tapping, ear training, free play with chord names, scale lights and recording to MIDI.
 - **Progress**: practice time, reading level, weak notes, results per song.
 - Notes are called Do Re Mi, До Ре Мі or C D E: Settings → Display → Note names.
-- Works offline once loaded, installs on phones, dark theme first (light too), backup to a file, reset of saved data.
+- Works offline once loaded, installs on phones, dark purple theme whose light answers every note you play (light theme too), backup to a file, reset of saved data.
 
 Keys while practising: Space plays and pauses, ← → step through notes (with Shift through bars), ↓ plays the next
 notes, Enter loops the bar, Backspace starts over, 1 2 3 choose left, both or right hand, 4 5 6 the view, - and +

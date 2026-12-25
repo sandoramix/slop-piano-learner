@@ -6,6 +6,7 @@ import { barAt, type Note } from '../score';
 import { sayPc } from '../names.svelte';
 import { byT, byT0, clamp, isBlack, keyX, lb, type Hand } from '../util';
 import { keyBox, px, type Cam } from './keys';
+import { calm, energy, ringing } from '../glow';
 import { handColor, pill, prep, rr, T } from './theme';
 
 let PPS = 150;                         // pixels per second of music, less on a low screen
@@ -26,7 +27,7 @@ function drawSparks(g: CanvasRenderingContext2D, cam: Cam, W: number, H: number)
   for (const [m, f] of player.flashes) {
     if (f.kind !== 'good' || lit.get(m) === f.until) continue; lit.set(m, f.until);
     const x = px(cam, W, keyX(m)), hand = player.current().find(n => n.midi === m)?.hand ?? (keyX(m) < cam.x0 + cam.n / 2 ? 'L' : 'R');
-    for (let i = 0; i < 14; i++) sparks.push({ x: x + (Math.random() - 0.5) * 18, y: H - 2, vx: (Math.random() - 0.5) * 190, vy: -90 - Math.random() * 230, born: now, r: 1.5 + Math.random() * 2.5, color: i % 3 ? handColor(hand) : T.mark });
+    for (let i = 0; i < 14; i++) sparks.push({ x: x + (Math.random() - 0.5) * 18, y: H - 2, vx: (Math.random() - 0.5) * 190, vy: -90 - Math.random() * 230, born: now, r: 1.5 + Math.random() * 2.5, color: [handColor(hand), T.glow, T.mark][i % 3] });
   }
   sparks = sparks.filter(s => now - s.born < 750).slice(-240);
   for (const s of sparks) {
@@ -36,12 +37,37 @@ function drawSparks(g: CanvasRenderingContext2D, cam: Cam, W: number, H: number)
   g.globalAlpha = 1;
 }
 
+// dust in the stage light: fixed random places, moved only by time
+const DUST = Array.from({ length: 44 }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.5, s: 0.012 + Math.random() * 0.03, p: Math.random() * 7 }));
+/** Purple stage light behind the notes. Each sounding key throws a beam up and a ripple out. */
+function drawLight(g: CanvasRenderingContext2D, cam: Cam, W: number, H: number) {
+  const now = performance.now(), off = calm(), e = off ? 0 : energy(now), top = H * (0.4 - 0.4 * e);
+  const wash = g.createLinearGradient(0, top, 0, H); wash.addColorStop(0, 'rgb(130 60 240 / 0)'); wash.addColorStop(1, `rgb(130 60 240 / ${0.22 + 0.24 * e})`);
+  g.fillStyle = wash; g.fillRect(0, top, W, H - top);
+  if (off) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const s of ringing(now)) {
+    const [kx, kw] = keyBox(cam, W, s.m), x = kx + kw / 2, fade = (1 - s.age) ** 2 * s.v; if (x < -60 || x > W + 60) continue;
+    const w = kw * (0.9 + s.age * 0.9), h = H * (0.55 + 0.45 * s.age), beam = g.createLinearGradient(0, H, 0, H - h);
+    beam.addColorStop(0, `rgb(168 96 255 / ${0.55 * fade})`); beam.addColorStop(1, 'rgb(120 50 240 / 0)');
+    g.fillStyle = beam; g.beginPath(); g.moveTo(x - kw / 2, H); g.lineTo(x + kw / 2, H); g.lineTo(x + w, H - h); g.lineTo(x - w, H - h); g.closePath(); g.fill();
+    g.lineWidth = 2; g.strokeStyle = `rgb(190 140 255 / ${0.6 * fade})`;
+    for (const k of [1, 0.62]) { const r = (20 + s.age * 190) * k; g.beginPath(); g.ellipse(x, H, r, r * 0.42, 0, Math.PI, 2 * Math.PI); g.stroke(); }
+  }
+  g.fillStyle = T.glow;
+  for (const d of DUST) {
+    const y = 1 - ((d.y + now / 1000 * d.s) % 1), x = d.x + Math.sin(now / 2600 + d.p) * 0.012;
+    g.globalAlpha = Math.min(1, (0.16 + 0.6 * e) * (0.6 + 0.4 * Math.sin(now / 700 + d.p)) * Math.min(1, y * 4)); g.beginPath(); g.arc(x * W, y * H, d.r * (1 + 0.7 * e), 0, 7); g.fill();
+  }
+  g.restore();
+}
+
 export function drawLane(cv: HTMLCanvasElement, cam: Cam) {
   const p = prep(cv), sc = player.score; if (!p || !sc) return;
   const { g, W, H } = p, free = player.mode === 'free', { pos, steps, startT, endT } = player;
   boxes = []; PPS = clamp(H / 2.3, 80, 150);
   g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
-  const glow = g.createLinearGradient(0, H * 0.35, 0, H); glow.addColorStop(0, 'rgb(64 96 220 / 0)'); glow.addColorStop(1, 'rgb(64 96 220 / .2)'); g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  drawLight(g, cam, W, H);
   // octave guides
   g.strokeStyle = T.soft; g.lineWidth = 1;
   for (let o = Math.floor(cam.x0 / 7) * 7; o <= cam.x0 + cam.n; o += 7) for (const k of [0, 3]) {

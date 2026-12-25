@@ -20,4 +20,4 @@
   {/each}{/snippet}
   <Lesson {id} />
 </Split>
-<style>.unit { display: flex; align-items: center; gap: 10px; } i { flex: 1; height: 4px; border-radius: 2px; background: var(--soft); overflow: hidden; } i b { display: block; height: 100%; background: var(--go); } .next { color: var(--right-ink); font-weight: 650; }</style>
+<style>.unit { display: flex; align-items: center; gap: 10px; } i { flex: 1; height: 4px; border-radius: 2px; background: var(--soft); overflow: hidden; } i b { display: block; height: 100%; background: linear-gradient(90deg, var(--glow), var(--go)); } .next { color: var(--right-ink); font-weight: 650; }</style>
