@@ -50,3 +50,6 @@ export function shuffle<T>(a: readonly T[]): T[] {
 }
 export const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+/** Overtones of a lower note in the list, which a microphone hears as if they were played. */
+const OVERTONES = [12, 19, 24, 28, 31, 34, 36];
+export const dropOvertones = (notes: number[]) => notes.filter(m => !notes.some(low => OVERTONES.includes(m - low)));

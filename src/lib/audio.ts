@@ -28,7 +28,7 @@ function instrument(id: string): Player | null {
       : id === 'organ' ? Soundfont(c, { ...opt, instrument: 'drawbar_organ' })
       : id === 'musicbox' ? Soundfont(c, { ...opt, instrument: 'music_box' })
       : SplendidGrandPiano(c, { ...opt, notesToLoad: { notes: Array.from({ length: 88 }, (_, i) => 21 + i), velocityRange: [70, 90] } })) as unknown as Player;
-    const entry = it = { p, ok: false };
+    const entry: { p: Player; ok: boolean } = { p, ok: false }; it = entry;
     loaded.set(id, entry);
     p.ready.then(() => { entry.ok = true; }, () => { loaded.delete(id); });
   }

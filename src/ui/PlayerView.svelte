@@ -1,0 +1,242 @@
+<script lang="ts">
+  // The practice screen: overview strip, stage, controls. Used for songs, scales and sight reading.
+  import type { Snippet } from 'svelte';
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import ChevronsLeft from '@lucide/svelte/icons/chevrons-left';
+  import ChevronsRight from '@lucide/svelte/icons/chevrons-right';
+  import Maximize from '@lucide/svelte/icons/maximize';
+  import Minimize from '@lucide/svelte/icons/minimize';
+  import MoveIcon from '@lucide/svelte/icons/move-horizontal';
+  import Pause from '@lucide/svelte/icons/pause';
+  import Play from '@lucide/svelte/icons/play';
+  import Repeat from '@lucide/svelte/icons/repeat';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import Sliders from '@lucide/svelte/icons/sliders-horizontal';
+  import Metronome from '@lucide/svelte/icons/metronome';
+  import { barAtX, drawOverview } from '../lib/draw/lane';
+  import { device, keepAwake, toggleFullscreen } from '../lib/device.svelte';
+  import { describeMove, type Move } from '../lib/hands';
+  import { input } from '../lib/input.svelte';
+  import { player, type Mode, type Result } from '../lib/player.svelte';
+  import { barAt, partsOf } from '../lib/score';
+  import { prefs, progress } from '../lib/store.svelte';
+  import { byT, lb, noteName, plural } from '../lib/util';
+  import Dialog from './Dialog.svelte';
+  import InputButton from './InputButton.svelte';
+  import Seg from './Seg.svelte';
+  import Stage from './Stage.svelte';
+  import Stars from './Stars.svelte';
+
+  interface Props { title: string; onback: () => void; test?: boolean; onresult?: (r: Result) => void; after?: Snippet<[Result]> }
+  let { title, onback, test = false, onresult, after }: Props = $props();
+  let options = $state(false), movesOpen = $state(false), ov = $state<HTMLCanvasElement>();
+  const trouble = $derived(progress.songs[player.songId]?.errs ?? {});
+  const bars = $derived(player.score?.measures.length ?? 1), parts = $derived(player.score ? partsOf(player.score.measures) : []);
+  const part = $derived(player.wholeRange ? 'all' : parts.some(([a, b]) => a === player.rangeA && b === player.rangeB) ? player.rangeA + ':' + player.rangeB : 'custom');
+  const MODES: [Mode, string, string][] = [
+    ['wait', 'Wait for me', 'The music stops until you play the right keys.'], ['along', 'In time', 'The music keeps going. You are graded on notes and timing.'],
+    ['free', 'No rhythm', 'Notes are lined up one after the other. Take all the time you need.'], ['demo', 'Listen', 'The app plays it. Watch the hands.'],
+  ];
+
+  $effect(() => { player.onFinish = r => onresult?.(r); return () => { player.onFinish = null; }; });
+  $effect(() => { keepAwake(true); return () => { keepAwake(false); player.setRunning(false); }; });
+  $effect(() => {
+    let raf = 0; const t = trouble;
+    const tick = () => { raf = requestAnimationFrame(tick); if (ov) drawOverview(ov, t); };
+    tick(); return () => cancelAnimationFrame(raf);
+  });
+
+  // overview: tap = go to that bar, drag = practise those bars
+  let drag: { from: number; moved: boolean } | null = null;
+  const ovBar = (e: PointerEvent) => barAtX(ov!, e.clientX - ov!.getBoundingClientRect().left);
+  function ovMove(e: PointerEvent) { if (!drag) return; const b = ovBar(e); if (b !== drag.from) drag.moved = true; if (drag.moved) player.setRange(Math.min(b, drag.from), Math.max(b, drag.from)); }
+
+  const worst = (errs: Record<string | number, number>) => Object.entries(errs).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]).map(([b]) => +b);
+  function practiseBars(a: number, b: number, speed?: number) {
+    player.result = null; player.setMode('wait'); player.loop = true; if (speed) player.speed = speed;
+    player.setRange(Math.max(0, a), Math.min(bars - 1, b)); options = movesOpen = false; player.toggle();
+  }
+  // the hardest hand shifts, one entry per distinct movement
+  const moves = $derived.by(() => {
+    void player.version; const seen = new Map<string, Move & { times: number }>();
+    for (const h of ['R', 'L'] as const) for (const m of player.plans[h]?.moves ?? []) {
+      const k = h + m.from.midi + m.from.f + m.to.midi + m.to.f, o = seen.get(k);
+      if (o) { o.times++; if (m.hard > o.hard) Object.assign(o, m); } else seen.set(k, { ...m, times: 1 });
+    }
+    return [...seen.values()].sort((a, b) => b.hard - a.hard).slice(0, 15);
+  });
+  function practiseMove(m: Move) {
+    player.setHands(m.hand); const sc = player.score!, b = barAt(sc, m.t), a = barAt(sc, m.from.t);
+    practiseBars(a, b, Math.min(player.speed, 0.7));
+    const i = lb(player.steps, m.from.t - 1e-3, byT); player.seek(Math.max(player.startPtr, i - 1));
+  }
+  function key(e: KeyboardEvent) {
+    if (document.querySelector('dialog[open]') || (e.target as HTMLElement).matches('input:not([type=range],[type=checkbox]), textarea, select')) return;
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) player.toggle(); }
+    else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      if ((e.target as HTMLElement).matches('input[type=range]') || test) return;
+      e.preventDefault(); const d = e.code === 'ArrowLeft' ? -1 : 1; if (e.shiftKey) player.stepBar(d); else player.seek(player.ptr + d);
+    }
+  }
+  const verdict = (r: Result) => test ? (r.acc >= 0.85 ? 'Well read' : r.acc >= 0.5 ? 'Getting there' : 'Tricky one') : r.mode === 'along' ? (r.acc >= 0.95 ? 'Clean run' : r.acc >= 0.8 ? 'Nearly there' : 'Slow it down and go again') : r.acc >= 0.95 ? 'No wrong notes' : 'Finished';
+  const timing = (r: Result) => (Math.abs(r.biasMs) < 35 ? 'Your timing is centred.' : r.biasMs < 0 ? `You rush by about ${-r.biasMs} ms.` : `You drag by about ${r.biasMs} ms.`);
+</script>
+
+<svelte:window onkeydown={key} />
+
+<div class="view">
+  <header>
+    <button class="icon plain" aria-label="Back" onclick={onback}><ArrowLeft size={22} /></button>
+    <div class="title"><b>{title}</b><span class="small muted num">Bar {player.bar + 1} of {bars}{player.loops ? ` · loop ${player.loops + 1}` : ''}</span></div>
+    <span class="fb {player.feedback?.kind ?? ''}" aria-live="off">{player.feedback?.text ?? (player.waiting && !test ? 'Play the lit keys' : '')}</span>
+    <InputButton />
+    {#if device.canFullscreen}<button class="icon plain fs" aria-label={device.fullscreen ? 'Leave fullscreen' : 'Fullscreen'} onclick={toggleFullscreen}>{#if device.fullscreen}<Minimize size={20} />{:else}<Maximize size={20} />{/if}</button>{/if}
+  </header>
+  {#if !test}
+    <canvas class="ov" bind:this={ov} title="Tap a bar to go there. Drag across bars to practise only those." onpointerdown={e => { ov!.setPointerCapture(e.pointerId); drag = { from: ovBar(e), moved: false }; }}
+      onpointermove={ovMove} onpointerup={() => { if (drag && !drag.moved) player.seekBar(drag.from); drag = null; }} onpointercancel={() => (drag = null)}></canvas>
+  {/if}
+
+  <div class="mid">
+    <Stage view={test ? 'sheet' : prefs.view} blind={test} />
+    {#if player.result && !player.loop}
+      {@const r = player.result}{@const bad = worst(r.errs)}
+      <div class="result" role="status">
+        <div class="stack">
+          <div class="row"><Stars n={r.stars} size={30} /><h2>{verdict(r)}</h2></div>
+          {#if r.mode === 'along'}
+            <p class="num">{r.hit} of {plural(r.total, 'note')} hit{r.wrong ? `, ${r.wrong} wrong` : ''}. {r.hit ? timing(r) : ''}</p>
+          {:else}
+            <p class="num">{r.hit} of {plural(r.total, 'step')} without a wrong key.{#if r.mode === 'wait' && r.stars >= 2 && !test} Play it <b>In time</b> for the third star.{/if}</p>
+          {/if}
+          {#if after}{@render after(r)}{:else}
+            <div class="row">
+              {#if bad.length}<button class="go" onclick={() => practiseBars(bad[0] - 1, bad[0] + 1, Math.min(player.speed, 0.8))}>Practise bar {bad[0] + 1}</button>{/if}
+              <button class={{ go: !bad.length }} onclick={() => { player.restart(); player.toggle(); }}><RotateCcw size={18} /> Again</button>
+              {#if r.mode === 'wait' && !bad.length}<button onclick={() => { player.setMode('along'); player.toggle(); }}>In time</button>{/if}
+              <button class="plain" onclick={() => (player.result = null)}>Close</button>
+            </div>
+          {/if}
+        </div>
+      </div>
+    {/if}
+  </div>
+
+  <footer>
+    {#if !test}
+      <div class="modes"><Seg label="Practice mode" value={player.mode} options={MODES.map(([v, t]) => [v, t] as const)} onpick={m => player.setMode(m)} /></div>
+    {/if}
+    <div class="transport">
+      {#if !test}
+        <button class="icon plain" aria-label="Previous bar" title="Previous bar (Shift + left arrow)" onclick={() => player.stepBar(-1)}><ChevronsLeft size={22} /></button>
+        <button class="icon plain note" aria-label="Previous note" title="Previous note (left arrow)" onclick={() => player.seek(player.ptr - 1)}><ChevronLeft size={22} /></button>
+      {/if}
+      <button class="go big" onclick={() => player.toggle()}>
+        {#if player.mode === 'free'}<RotateCcw size={22} /> Restart{:else if player.running}<Pause size={22} /> Pause{:else}<Play size={22} fill="currentColor" /> {player.mode === 'demo' ? 'Listen' : 'Play'}{/if}
+      </button>
+      {#if !test}
+        <button class="icon plain note" aria-label="Next note" title="Next note (right arrow)" onclick={() => player.seek(player.ptr + 1)}><ChevronRight size={22} /></button>
+        <button class="icon plain" aria-label="Next bar" title="Next bar (Shift + right arrow)" onclick={() => player.stepBar(1)}><ChevronsRight size={22} /></button>
+      {/if}
+    </div>
+    {#if !test}
+      <div class="tools">
+        <label class="speed" title="Speed"><span class="num">{Math.round(player.speed * 100)}%</span><input type="range" min="0.2" max="1.5" step="0.05" bind:value={player.speed} aria-label="Speed"></label>
+        <button class={['icon', { on: player.loop }]} aria-pressed={player.loop} aria-label="Loop" title="Repeat the chosen bars" onclick={() => (player.loop = !player.loop)}><Repeat size={20} /></button>
+        <button class={['icon metro', { on: player.metro }]} aria-pressed={player.metro} aria-label="Metronome" title="Metronome" onclick={() => (player.metro = !player.metro)}><Metronome size={20} /></button>
+        <button onclick={() => (movesOpen = true)} title="The hand shifts in this piece, hardest first"><MoveIcon size={20} /><span class="tx">Moves</span></button>
+        <button onclick={() => (options = true)}><Sliders size={20} /><span class="tx">Options</span></button>
+      </div>
+    {/if}
+  </footer>
+</div>
+
+<Dialog bind:open={options} title="Practice options" side>
+  <p class="small muted">{MODES.find(m => m[0] === player.mode)?.[2]}</p>
+  <section class="panel stack">
+    <h3>Tempo</h3>
+    <label class="field"><span class="num">Speed: {Math.round(player.speed * 100)}%</span><input type="range" min="0.2" max="1.5" step="0.05" bind:value={player.speed}></label>
+    <label class="field">Metronome <input type="checkbox" bind:checked={player.metro}></label>
+  </section>
+  <section class="panel stack">
+    <h3>Which bars</h3>
+    <label class="field">Part <select value={part} onchange={e => { const v = e.currentTarget.value; if (v === 'all') player.setRange(0, bars - 1); else if (v !== 'custom') { const [a, b] = v.split(':').map(Number); player.setRange(a, b); } }}>
+      <option value="all">Whole piece</option>{#if parts.length > 1}{#each parts as [a, b], i (a)}<option value="{a}:{b}">Part {i + 1} (bars {a + 1} to {b + 1})</option>{/each}{/if}<option value="custom" hidden>Chosen bars</option></select></label>
+    <div class="field"><span>From bar, to bar</span><span class="row"><input type="number" aria-label="From bar" min="1" max={bars} value={player.rangeA + 1} onchange={e => player.setRange(+e.currentTarget.value - 1, Math.max(player.rangeB, +e.currentTarget.value - 1))}><input type="number" aria-label="To bar" min="1" max={bars} value={player.rangeB + 1} onchange={e => player.setRange(player.rangeA, +e.currentTarget.value - 1)}></span></div>
+    <label class="field">Repeat (loop) <input type="checkbox" bind:checked={player.loop}></label>
+    <label class="field"><span>Speed up<br><span class="small muted">Each clean loop goes 5% faster, a messy one slower</span></span><input type="checkbox" checked={player.ramp} onchange={e => { player.ramp = e.currentTarget.checked; if (player.ramp) { player.loop = true; if (player.speed > 0.9) player.speed = 0.6; } }}></label>
+    {#if worst(trouble).length}
+      <div class="row"><span class="small muted">Trouble spots</span>{#each worst(trouble).slice(0, 5) as b (b)}<button onclick={() => practiseBars(b - 1, b + 1)}>Bar {b + 1}</button>{/each}</div>
+    {/if}
+  </section>
+  <section class="panel stack">
+    <h3>Hands</h3>
+    <Seg label="Hands to practise" value={player.handPick} options={[['L', 'Left'], ['both', 'Both'], ['R', 'Right']] as const} onpick={h => player.setHands(h)} />
+    {#if player.handPick !== 'both'}<label class="field">The other hand is <select value={player.otherPick} onchange={e => player.setHands(player.handPick, e.currentTarget.value as 'show')}><option value="show">shown faintly</option><option value="hide">hidden</option><option value="backing">played by the app</option></select></label>{/if}
+    <label class="field"><span>Arrangement<br><span class="small muted">A thinner version to start with</span></span><select value={player.level} onchange={e => player.setLevel(e.currentTarget.value as 'full')}><option value="full">As written</option><option value="light">Lighter chords</option><option value="easy">Melody and bass</option></select></label>
+    <div class="field"><span>Octave shift</span><span class="row"><button class="icon" aria-label="Octave down" onclick={() => player.setOctave(player.octShift - 1)}>−</button><b class="num">{player.octShift > 0 ? '+' : ''}{player.octShift}</b><button class="icon" aria-label="Octave up" onclick={() => player.setOctave(player.octShift + 1)}>+</button></span></div>
+    {#key player.version}{#each player.score?.tracks ?? [] as t, i (i)}
+      <div class="field"><span class="trk">{t.name || 'Track ' + (i + 1)}</span><span class="row">
+        <select aria-label="Hand for {t.name}" value={t.hand} onchange={e => player.setTrack(i, e.currentTarget.value as 'R', t.mode)}><option value="R">Right</option><option value="L">Left</option><option value="split">Split</option></select>
+        <select aria-label="Role of {t.name}" value={t.mode} onchange={e => player.setTrack(i, t.hand!, e.currentTarget.value as 'play')}><option value="play">Play</option><option value="show">Show</option><option value="hide">Hide</option></select></span></div>
+    {/each}{/key}
+  </section>
+  <section class="panel stack">
+    <h3>View</h3>
+    <Seg label="View" value={prefs.view} options={[['falling', 'Falling notes'], ['sheet', 'Sheet'], ['both', 'Both']] as const} onpick={v => (prefs.view = v)} />
+    <label class="field">Hands on the keyboard <input type="checkbox" bind:checked={prefs.hands}></label>
+    <label class="field">Hand position band <input type="checkbox" bind:checked={prefs.ribbon}></label>
+    <label class="field">Finger numbers on the sheet <input type="checkbox" bind:checked={prefs.sheetFingers}></label>
+    <label class="field">Text on notes <select bind:value={prefs.noteText}><option value="fing">Fingers</option><option value="names">Note names</option><option value="none">Nothing</option></select></label>
+    <label class="field">Keyboard <select bind:value={prefs.kb}><option value="fit">Whole range</option><option value="follow">Zoomed, follows you</option><option value="zoom">Zoomed, I scroll</option></select></label>
+    <label class="field">Keyboard height <select bind:value={prefs.kbSize}><option value="full">Full</option><option value="small">Small</option><option value="mini">Mini</option></select></label>
+  </section>
+  <div><button onclick={() => player.hearNext()}>Hear the next notes</button></div>
+</Dialog>
+
+<Dialog bind:open={movesOpen} title="Moves in this piece" side>
+  {#if moves.length}
+    <p class="small muted">Where your hand has to change place, hardest first. Pick one to loop it slowly.</p>
+    <ul class="moves">
+      {#each moves as m (m.hand + m.seg)}
+        <li><button onclick={() => practiseMove(m)}>
+          <span class="dot {m.hand}"></span>
+          <span><b>{describeMove(m)}</b><br><span class="small muted num">{m.hand === 'R' ? 'Right' : 'Left'}, bar {barAt(player.score!, m.t) + 1}: {noteName(m.from.midi)} with {m.from.f}, then {noteName(m.to.midi)} with {m.to.f}{m.times > 1 ? ` (${m.times} times)` : ''}</span></span>
+        </button></li>
+      {/each}
+    </ul>
+  {:else}<p>Both hands stay in one place for the whole piece. Nothing to practise here.</p>{/if}
+</Dialog>
+
+<style>
+  .view { height: 100dvh; display: flex; flex-direction: column; background: var(--bg); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; }
+  .title { min-width: 0; flex: 1; display: grid; line-height: 1.25; } .title > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fb { font-weight: 700; white-space: nowrap; } .fb.good { color: var(--ok); } .fb.bad { color: var(--bad); } .fb.early, .fb.late { color: var(--right); }
+  .ov { height: 40px; width: calc(100% - 24px); margin: 0 12px 8px; cursor: pointer; touch-action: none; flex: none; }
+  .mid { flex: 1; min-height: 0; display: flex; position: relative; }
+  .mid > :global(.stage) { width: 100%; }
+  .result { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .3); padding: 14px; z-index: 5; }
+  .result > div { background: var(--surface); border-radius: 16px; padding: 22px; box-shadow: var(--shadow); max-width: 500px; }
+  footer { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px 14px; padding: 8px 12px; }
+  .transport, .tools { display: flex; align-items: center; gap: 6px; } .tools { justify-content: flex-end; } .transport { grid-column: 2; }
+  .transport .big { min-width: 8.2em; }
+  .speed { display: flex; align-items: center; gap: 8px; width: 160px; } .speed span { width: 3em; text-align: right; } .speed input { min-width: 0; }
+  .trk { overflow: hidden; text-overflow: ellipsis; max-width: 11em; white-space: nowrap; }
+  .moves { display: grid; gap: 6px; } .moves button { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; font-weight: 400; line-height: 1.35; padding-block: 8px; }
+  @media (max-width: 1330px) { .tx { display: none; } .tools button { width: 42px; padding: 0; } .speed { width: 120px; } }
+  @media (max-width: 860px) {
+    footer { grid-template-columns: auto minmax(0, 1fr); } .modes { grid-column: 1 / -1; display: grid; min-width: 0; } .modes :global(.seg button) { flex: 1; padding-inline: .3em; font-size: .95rem; } .transport { grid-column: 1; }
+  }
+  @media (max-width: 600px) {
+    .note, .fs { display: none; } .transport .big { min-width: 0; padding-inline: .9em; } .transport .icon { width: 34px; }
+    .speed, .metro { display: none; } .modes :global(.seg button) { padding-inline: .2em; font-size: .88rem; } .ov { height: 30px; } .fb { font-size: .9rem; }
+  }
+  @media (max-height: 480px) {
+    footer { display: flex; justify-content: space-between; padding: 4px 10px; } .ov { display: none; } header { padding-block: 0; }
+    .title { display: flex; gap: 10px; align-items: baseline; } .transport .big { min-height: 40px; font-size: 1rem; min-width: 0; } .modes :global(.seg button) { font-size: .85rem; padding-inline: .5em; }
+    .speed { display: none; } .note { display: none; }
+  }
+</style>

@@ -47,9 +47,9 @@ jobs:
 
       - run: npm install
 
-      - name: Stage web files and generate icons
+      - name: Build web files and generate icons
         run: |
-          node scripts/stage-web.mjs
+          npm run stage
           npx tauri icon icon/icon.json
 
       - name: Generate the Android project and add audio capture

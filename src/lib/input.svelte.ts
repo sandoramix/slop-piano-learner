@@ -3,10 +3,11 @@
 import { ctx, quiet, tone, warmUp } from './audio';
 import { WORKLET_SRC } from './pcm-worklet';
 import { prefs } from './store.svelte';
-import { freqOf, HIGHEST, LOWEST } from './util';
+import { dropOvertones, freqOf, HIGHEST, LOWEST } from './util';
 
 export type Source = 'midi' | 'mic' | 'touch';
 type PressFn = (midi: number, src: Source) => void;
+type PlayFn = (notes: number[], src: Source) => void;
 
 /** Injected by the Android app (android-overlay/MainActivity.kt). */
 export interface AndroidAudio { available(): boolean; start(rate: number): void; startMic?(rate: number): void; stop(): void; setLandscape?(on: boolean): void }
@@ -44,7 +45,8 @@ class Input {
   /** Set while the app plays a whole piece aloud. */
   deaf = false;
 
-  private pressFns = new Set<PressFn>();
+  private pressFns = new Set<PressFn>(); private playFns = new Set<PlayFn>();
+  private batch: { notes: Set<number>; ringing: Set<number> } | null = null;
   private tickFns = new Set<(now: number) => void>();
   private taps = new Map<number, number>();                                     // on-screen presses -> release time (Infinity while held)
   private midiHeld = new Map<number, { down: boolean; until: number }>();
@@ -58,6 +60,9 @@ class Input {
   constructor() { setInterval(() => this.tick(), 40); }
 
   onPress(fn: PressFn) { this.pressFns.add(fn); return () => { this.pressFns.delete(fn); }; }
+  /** For exercises that must call a note right or wrong. Keys come one by one; the mic gets a moment to
+      settle, then reports what is new, without overtones and without notes still ringing. */
+  onPlay(fn: PlayFn) { this.playFns.add(fn); return () => { this.playFns.delete(fn); }; }
   onTick(fn: (now: number) => void) { this.tickFns.add(fn); return () => { this.tickFns.delete(fn); }; }
   /** Seconds between playing and the app knowing: only the mic lags. */
   get latency() { return this.stream ? prefs.lat / 1000 : 0; }
@@ -66,6 +71,7 @@ class Input {
   private emit(m: number, src: Source) {
     this.lastPlayed = performance.now(); this.presses++;
     this.pressFns.forEach(f => f(m, src));
+    if (src !== 'mic') this.playFns.forEach(f => f([m], src));
   }
 
   // ---------- on-screen and computer keys ----------
@@ -239,6 +245,16 @@ class Input {
     }
     const fresh = [...act].filter(m => !direct.has(m) && (onset || !this.active.has(m)));
     const changed = act.size !== this.active.size || [...act].some(m => !this.active.has(m)) || act.size !== this.heard.length;
+    if (fresh.length && this.playFns.size) {
+      if (!this.batch) {
+        const b = this.batch = { notes: new Set<number>(), ringing: this.active };
+        setTimeout(() => {
+          this.batch = null; const all = dropOvertones([...b.notes].sort((x, y) => x - y)), news = all.filter(m => !b.ringing.has(m));
+          this.playFns.forEach(f => f(news.length ? news : all, 'mic'));
+        }, 170);
+      }
+      fresh.forEach(m => this.batch!.notes.add(m));
+    }
     this.held = direct; this.active = act;
     if (changed) this.heard = [...act].sort((a, b) => a - b);
     fresh.forEach(m => this.emit(m, 'mic'));

@@ -1,14 +1,14 @@
 {
   "name": "Piano Practice",
   "short_name": "Piano",
-  "description": "Practice piano songs with falling notes, fingering and mic listening",
+  "description": "Free piano lessons, songs and practice tools that listen to you play",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#12141c",
-  "theme_color": "#12141c",
+  "background_color": "#101614",
+  "theme_color": "#101614",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
