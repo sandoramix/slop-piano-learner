@@ -5,10 +5,10 @@ import { pack, sliceBars, unpack } from '../src/lib/score';
 import { fingerAll } from '../src/lib/fingering';
 import { planHand, poseAtTime } from '../src/lib/hands';
 
-const index = JSON.parse(readFileSync('public/songs/index.json', 'utf8')) as { title: string; file: string; notes: number; bars?: [number, number] }[];
+const index = JSON.parse(readFileSync('static/songs/index.json', 'utf8')) as { title: string; file: string; notes: number; bars?: [number, number] }[];
 describe('bundled songs', () => {
   it.each(index.map(e => [e.title, e] as const))('%s', (_t, e) => {
-    let sc = parseMIDI(new Uint8Array(readFileSync('public/songs/' + e.file)));
+    let sc = parseMIDI(new Uint8Array(readFileSync('static/songs/' + e.file)));
     if (e.bars) sc = sliceBars(sc, ...e.bars);
     expect(sc.notes.length).toBe(e.notes);            // same count as the first version of the app
     fingerAll(sc);

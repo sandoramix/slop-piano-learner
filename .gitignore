@@ -6,7 +6,7 @@ Thumbs.db
 .idea/
 
 # songs that may not be redistributed (see README)
-public/songs-extra/
+songs-extra/
 
 # local tooling
 node_modules/
@@ -20,3 +20,7 @@ src-tauri/gen/
 src-tauri/icons/
 src-tauri/Cargo.lock
 dist/
+
+# website build
+build/
+.svelte-kit/

@@ -4,7 +4,7 @@
   import { fingerAll } from '../../lib/fingering';
   import { KEYS, MINOR_KEYS, PROGRESSIONS, progressionScore, SCALE_TYPES, scaleScore, SIGHT_LEVELS, type ScaleType } from '../../lib/generate';
   import { say } from '../../lib/names.svelte';
-  import { href } from '../../lib/router.svelte';
+  import { href } from '../../lib/nav';
   import type { Score } from '../../lib/score';
   import { progress } from '../../lib/store.svelte';
   import type { Hand } from '../../lib/util';

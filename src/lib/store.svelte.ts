@@ -1,4 +1,8 @@
 // Everything remembered between visits, all in this browser's localStorage: settings, imported songs, progress.
+import { asset } from '$app/paths';
+import { SITE_URL } from '$app/env/public';
+import { fileAt, forgetRemote, isKept, keptList, remoteFile, remoteList } from './remote';
+import { inAndroidApp } from './updater.svelte';
 import { difficulty, handSettings, pack, simpleScore, sliceBars, unpack, type Packed, type Score } from './score';
 import { parseMIDI } from './midi';
 import { parseMusicXML, readMXL } from './musicxml';
@@ -29,6 +33,7 @@ export interface Prefs {
   midiIn: string; midiSound: boolean;
   orient: 'auto' | 'landscape'; noRotate: boolean;
   goal: number;                                  // minutes a day
+  site: string;                                  // Android: website the songs come from, "" = the one built in
   seen: boolean;                                 // has been past the landing page
 }
 const DEFAULTS: Prefs = {
@@ -37,7 +42,7 @@ const DEFAULTS: Prefs = {
   calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   clef: 'auto', staff: true, inst: 'piano', volume: 100,
   micId: '', sens: 60, lat: 120, anyOct: false, midiIn: 'all', midiSound: false,
-  orient: 'auto', noRotate: false, goal: 15, seen: false,
+  orient: 'auto', noRotate: false, goal: 15, site: '', seen: false,
 };
 const saved = read<Partial<Prefs>>(PREF_KEY, {});
 if (saved.look !== 2) { saved.look = 2; if (saved.theme === 'auto') delete saved.theme; }   // "auto" was only the old default: dark comes first now
@@ -125,20 +130,42 @@ export const isDone = (id: string) => progress.done.day === dayKey() && progress
 
 // ---------- songs ----------
 export interface SongInfo { id: string; title: string; credit?: string; group: 'mine' | 'slavic' | 'classics' | 'famous' | 'bundled'; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
-interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; level?: number; by?: string; license?: string; url?: string; dir?: string }
+interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; level?: number; by?: string; license?: string; url?: string; own?: boolean; v?: number; from?: string }
 export const songs = $state<{ index: IndexEntry[]; mine: Record<string, Packed>; error: string }>({ index: [], mine: {}, error: '' });
 songs.mine = read<Record<string, Packed>>(LIB_KEY, {});
 
-/** Songs the server owner keeps outside the site: a folder mounted at songs-extra/, with its own index.json. Usually there is none. */
-async function extraSongs(): Promise<IndexEntry[]> {
-  try { const r = await fetch('songs-extra/index.json', { cache: 'no-cache' }), list = r.ok ? await r.json() : []; return Array.isArray(list) ? list.map(e => ({ ...e, dir: 'songs-extra/' })) : []; } catch { return []; }
-}
+/** Where songs beyond the bundled ones come from: this site's server, or in the Android app the website set there. null: nowhere. */
+export const site = () => (inAndroidApp() ? prefs.site || SITE_URL || null : '');
+export const pulled = $state({ total: 0, kept: 0, busy: false, error: '' });      // Android: songs of the website on this phone
+
+let refreshing: Promise<void> | undefined;
 export async function loadSongIndex() {
   try {
-    const r = await fetch('songs/index.json', { cache: 'no-cache' });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    songs.index = [...await r.json(), ...await extraSongs()]; songs.error = '';
+    const r = await fetch(asset('songs/index.json'), { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const bundled: IndexEntry[] = await r.json(), have = new Set(bundled.map(e => e.title)), from = site();
+    const add = (list: IndexEntry[]) => (songs.index = [...bundled, ...list.filter(e => e.title && e.file && !have.has(e.title)).map(e => ({ ...e, from: fileAt(from!, e) }))]);
+    songs.error = ''; if (from === null) { add([]); return; }
+    // the list from last time first, so a slow or unreachable website holds nothing up
+    const kept = await keptList<IndexEntry>(from); add(kept ?? []);
+    refreshing = remoteList<IndexEntry>(from).then(list => { add(list); if (from) void pullSongs(); }, () => {});
+    if (!kept) await refreshing;
   } catch { songs.error = 'The bundled songs could not be loaded. Check your connection, then reload the page.'; }
+}
+/** Android: puts every song of the website on the phone. */
+async function pullSongs() {
+  if (pulled.busy) return; const urls = [...new Set(songs.index.flatMap(e => e.from ?? []))]; Object.assign(pulled, { total: urls.length, kept: 0, busy: true, error: '' });
+  for (const u of urls) { try { if (!await isKept(u)) await remoteFile(u); pulled.kept++; } catch { pulled.error = 'Some songs could not be downloaded. Try again when the website can be reached.'; } }
+  pulled.busy = false;
+}
+/** Android: use the songs of this website from now on. Throws a sentence for the user when it has none. */
+export async function connectSite(address: string) {
+  let u: URL; try { u = new URL(/^\w+:\/\//.test(address.trim()) ? address.trim() : 'https://' + address.trim()); } catch { throw new Error('This is not a web address.'); }
+  if (u.protocol !== 'https:') throw new Error('The address must start with https://');
+  for (const base of new Set([(u.origin + u.pathname).replace(/\/+$/, ''), u.origin])) {
+    if (!await remoteList(base).catch(() => null)) continue;
+    prefs.site = base; await loadSongIndex(); await refreshing; return;
+  }
+  throw new Error('No songs found there. Check the address, and that the website is this app and can be reached.');
 }
 const secOf = (len?: string) => { const [m, s] = (len ?? '0:0').split(':').map(Number); return m * 60 + s; };
 export function allSongs(): SongInfo[] {
@@ -155,12 +182,11 @@ export async function openSong(id: string): Promise<Score> {
   const name = id.slice(2);
   let sc: Score;
   if (id.startsWith('m:')) {
-    if (!songs.index.length) await loadSongIndex();
-    const e = songs.index.find(s => s.title === name);
+    let e = songs.index.find(s => s.title === name);
+    for (const wait of [loadSongIndex, () => refreshing]) if (!e) { await wait(); e = songs.index.find(s => s.title === name); }
     if (!e) throw new Error('This song is not in the library any more.');
-    const r = await fetch((e.dir ?? 'songs/') + e.file);
-    if (!r.ok) throw new Error(`Could not download ${e.file} (HTTP ${r.status}).`);
-    sc = parseMIDI(new Uint8Array(await r.arrayBuffer()));
+    const file = async () => { const r = await fetch(asset(`songs/${e.file}` as 'songs/index.json')); if (!r.ok) throw new Error(`Could not download ${e.file} (HTTP ${r.status}).`); return r.arrayBuffer(); };
+    sc = parseMIDI(new Uint8Array(await (e.from ? remoteFile(e.from) : file())));
     if (e.bars) sc = sliceBars(sc, ...e.bars);
     sc.title = e.title;
   } else if (id.startsWith('b:')) {
@@ -203,7 +229,7 @@ export function resetSaves(w: Wipe) {
   if (w.progress) Object.assign(progress, emptyProgress());
   if (w.songs) {
     for (const k of Object.keys(songs.mine)) { delete songs.mine[k]; delete progress.songs['l:' + k]; }
-    write(LIB_KEY, {});
+    write(LIB_KEY, {}); prefs.site = ''; void forgetRemote().then(loadSongIndex);
   }
   if (w.prefs) { Object.assign(prefs, DEFAULTS); handSettings.staffOrder = prefs.staff; }
 }

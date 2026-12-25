@@ -47,7 +47,9 @@ jobs:
 
       - run: npm install
 
+      # Optional repository variable SITE_URL: the website the app gets its extra songs from
       - name: Build web files and generate icons
+        env: { SITE_URL: "${{ vars.SITE_URL }}" }
         run: |
           npm run stage
           npx tauri icon icon/icon.json

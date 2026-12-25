@@ -3,7 +3,7 @@
   import { COURSE } from '../lib/curriculum';
   import { drillById } from '../lib/catalog';
   import { songTitle, tell } from '../lib/names.svelte';
-  import { href } from '../lib/router.svelte';
+  import { href } from '../lib/nav';
   import { lessonDone, progress } from '../lib/store.svelte';
   import Row from './Row.svelte';
   import Stars from './Stars.svelte';

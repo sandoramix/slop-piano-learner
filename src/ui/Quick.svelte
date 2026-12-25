@@ -4,7 +4,7 @@
   import { LESSONS } from '../lib/curriculum';
   import { songTitle, tell } from '../lib/names.svelte';
   import { quick, type Act } from '../lib/quick.svelte';
-  import { go } from '../lib/router.svelte';
+  import { go } from '../lib/nav';
   import { allSongs } from '../lib/store.svelte';
 
   interface Item extends Act { kind: string }

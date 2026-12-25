@@ -2,7 +2,7 @@
   // A song in a list: hear it, see how hard it is, open it.
   import { listen } from '../lib/listen.svelte';
   import { songTitle } from '../lib/names.svelte';
-  import { href } from '../lib/router.svelte';
+  import { href } from '../lib/nav';
   import { levelOf, openSong, progress, type SongInfo } from '../lib/store.svelte';
   import Level from './Level.svelte';
   import PlayDot from './PlayDot.svelte';

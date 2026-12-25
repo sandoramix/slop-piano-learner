@@ -4,7 +4,7 @@ import { fingerAll } from '../src/lib/fingering';
 import { parseMIDI } from '../src/lib/midi';
 
 interface Entry { title: string; file: string; set?: string; level?: number; by?: string; license?: string; url?: string }
-const DIR = 'public/songs/', index = JSON.parse(readFileSync(DIR + 'index.json', 'utf8')) as Entry[], sources = readFileSync(DIR + 'SOURCES.md', 'utf8');
+const DIR = 'static/songs/', index = JSON.parse(readFileSync(DIR + 'index.json', 'utf8')) as Entry[], sources = readFileSync(DIR + 'SOURCES.md', 'utf8');
 describe('bundled songs', () => {
   it('have different titles, because the title is also the id', () => expect(new Set(index.map(e => e.title)).size).toBe(index.length));
   it.each(index.filter(e => e.license).map(e => [e.title, e] as const))('%s: opens with both hands and says where it comes from', (_t, e) => {

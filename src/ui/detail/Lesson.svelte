@@ -5,7 +5,7 @@
   import { UNIT_LINKS } from '../../lib/catalog';
   import { fingerAll } from '../../lib/fingering';
   import { tell } from '../../lib/names.svelte';
-  import { href } from '../../lib/router.svelte';
+  import { href } from '../../lib/nav';
   import { music } from '../../lib/score';
   import { progress } from '../../lib/store.svelte';
   import Detail from '../Detail.svelte';

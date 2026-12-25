@@ -15,18 +15,34 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the finished site to `dist/`. Put that folder on any static web server. The
-microphone and MIDI need `localhost` or an **https** address.
+## Host it
+
+It is a [SvelteKit](https://svelte.dev/docs/kit) app that runs on Node 22.17 or newer:
+
+```
+npm ci
+npm run build
+npm start
+```
+
+**Coolify**: add this repository as an application, choose **Dockerfile** as the build pack and `3000` as the port. The
+`Dockerfile` does the three steps above with a Node version that is new enough; Nixpacks may pick an older one. For songs
+of your own add a *Directory Mount* under Persistent Storage: source the folder on the server, destination `/app/songs-extra`.
+
+| Variable | Meaning |
+|---|---|
+| `PORT`, `HOST` | where it listens, `3000` on every address by default |
+| `SONGS_DIR` | folder with songs of your own, `songs-extra` by default (see below) |
+
+Put it behind a web server with **https**: browsers allow the microphone and MIDI only there or on `localhost`.
 
 > [!IMPORTANT]
-> The site has a build step now. A web server that used to serve this repository's root folder must
-> serve `dist/` instead.
-
-For GitHub Pages, set Settings → Pages → Source to **GitHub Actions**. `.github/workflows/pages.yml` does the rest.
+> Earlier versions were plain files behind nginx or similar. Now the web server has to pass requests on to Node.
+> Old addresses with a `#` still work.
 
 ## What is in it
 
-- **Landing page** (`#/welcome`): what the app does, with a piano to try. Shown on the first visit; later it opens from the logo.
+- **Landing page** (`/welcome`): what the app does, with a piano to try. Shown on the first visit; later it opens from the logo.
 - **Today**: a short daily plan: warm-up, next lesson, a review that is due, something new to read, your song. Daily goal and streak.
 - **Course**: 31 short lessons, from finding C to improvising over chords. Finished lessons come back for review after 1, 3, 7, 16, 35 and 90 days.
 - **Songs**: hear any of them from the list or its page and jump anywhere in it. Ukrainian and Slavic music (Shchedryk, folk songs, Chopin, Tchaikovsky, Rachmaninoff), famous pieces from Bach to Joplin, plus your own MusicXML (`.musicxml`, `.xml`, `.mxl`) and MIDI (`.mid`).
@@ -53,17 +69,18 @@ src/lib/draw/       drawing: keyboard with modelled hands (three.js), falling no
 src/lib/engrave.ts  sheet music (VexFlow)
 src/lib/curriculum.ts   the lessons, as plain data
 src/lib/generate.ts     scales, chords, progressions, sight-reading pieces, rhythms
-src/ui/, src/pages/     Svelte components and pages
-public/songs/       bundled MIDI files + index.json
+src/ui/             Svelte components
+src/routes/         the pages, and the songs API (SvelteKit)
+static/songs/       bundled MIDI files + index.json
 tests/              npm test
 ```
 
-Built with Svelte, Vite, VexFlow, @tonejs/midi, smplr (sampled sounds, downloaded on first use),
+Built with SvelteKit, VexFlow, @tonejs/midi, smplr (sampled sounds, downloaded on first use),
 tonal and fflate.
 
 ## Adding bundled songs
 
-Drop a `.mid` file into `public/songs/` and add an entry to `public/songs/index.json`:
+Drop a `.mid` file into `static/songs/` and add an entry to `static/songs/index.json`:
 
 ```json
 { "title": "My Song", "file": "my-song.mid", "credit": "Arranged by Someone", "len": "2:30", "notes": 900 }
@@ -75,15 +92,18 @@ Drop a `.mid` file into `public/songs/` and add an entry to `public/songs/index.
 ## Your own songs on the server
 
 Songs that may not be published here can live in a folder of their own on the server. Put the `.mid` files and an
-`index.json` (same format as above) in it and make it available as `songs-extra/` next to the site's `index.html`:
+`index.json` (same format as above) in it, and point `SONGS_DIR` at it or mount it as `songs-extra/` in the folder
+the server starts from:
 
 ```yaml
 volumes:
-  - ./piano-songs-private:/usr/share/nginx/html/songs-extra:ro
+  - ./piano-songs-private:/app/songs-extra:ro
 ```
 
-Use the web root of your own server. The songs join the list; without the folder nothing changes. Anyone who can open
-the site can download them, so keep such a site private. For local work, copy the folder to `public/songs-extra/`: git ignores it.
+The songs join the list, new ones without a restart; without the folder nothing changes. Anyone who can open the
+site can download them, so keep such a site private. `songs-extra/` in this repository is ignored by git.
+
+`/api/songs` lists every song and `/api/songs/<file>` downloads one.
 
 ## Android app (hears what other apps play)
 
@@ -91,6 +111,12 @@ A browser can't capture the phone's own audio, so there's a small Tauri 2 wrappe
 apps' sound (Android 10+, `AudioPlaybackCapture`) and feeds it to the same note detection as the mic.
 Use it when the piano's sound reaches the phone through another app (Bluetooth audio, a synth app)
 and you want no room noise.
+
+
+
+The free songs are inside the app. To get the others too, open Songs → Add and enter the address of your website under
+**From your website**: every song it has, those from `SONGS_DIR` included, is downloaded and plays offline. The website must
+use https. It must also be reachable without a password. Set the repository variable `SITE_URL` to build the address into the app.
 
 Release: `git tag v1.2.3 && git push origin v1.2.3`. The **Android APK** workflow
 (`.github/workflows/android.yml`) creates a draft release, builds and signs the APK with the version
@@ -128,25 +154,15 @@ Keep a copy of the keystore somewhere safe: lose it and you must uninstall the a
 Without the secrets each build gets a random key, so uninstall the old app before installing a new one.
 
 `icon/` holds the launcher icon layers. `src-tauri/` is the Rust shell, `android-overlay/` the Kotlin that `scripts/patch-android.mjs` copies
-into the generated project, `npm run stage` builds the site into `app-dist/`.
+into the generated project, `npm run stage` builds the pages into `app-dist/`.
 
 ## Keeping it out of search engines
 
 The app is marked non-indexable in three ways:
 
-- `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">` in `index.html`
+- `<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">` in `src/app.html`
 - `robots.txt` disallowing everything (search engines and the common AI crawlers)
-- recommended: an `X-Robots-Tag` response header from your web server, which also covers the
-  `.mid`, `.json` and `.js` files that a meta tag can't reach:
-
-  nginx:
-  ```
-  add_header X-Robots-Tag "noindex, nofollow, noarchive, nosnippet" always;
-  ```
-  Apache:
-  ```
-  Header set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet"
-  ```
+- an `X-Robots-Tag` header on every page and API answer
 
 These are requests that well-behaved crawlers honour; they don't stop anyone who has the URL. If the
 site must be genuinely private, add HTTP basic auth (or similar) at the web server as well.
@@ -154,9 +170,9 @@ site must be genuinely private, add HTTP basic auth (or similar) at the web serv
 ## About the bundled MIDI files
 
 Most pieces are public-domain compositions, typeset by volunteers of the Mutopia Project, Wikipedia and Wikimedia
-Commons. Each keeps its own licence: see [public/songs/SOURCES.md](public/songs/SOURCES.md).
+Commons. Each keeps its own licence: see [static/songs/SOURCES.md](static/songs/SOURCES.md).
 Songs under copyright do not belong in this repository: see *Your own songs on the server*.
 
 ## License
 
-MIT for the code, see `LICENSE`. The bundled MIDI files are not covered. The hand models in `public/hands` come from [webxr-input-profiles](https://github.com/immersive-web/webxr-input-profiles) (MIT, see `public/hands/LICENSE.txt`).
+MIT for the code, see `LICENSE`. The bundled MIDI files are not covered. The hand models in `static/hands` come from [webxr-input-profiles](https://github.com/immersive-web/webxr-input-profiles) (MIT, see `static/hands/LICENSE.txt`).

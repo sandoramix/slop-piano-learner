@@ -7,7 +7,7 @@ import { PIECES } from '../src/lib/pieces';
 import { fingerAll } from '../src/lib/fingering';
 
 function rig(hand: 'L' | 'R') {                      // the skeleton of the real model, without its skin
-  const b = readFileSync(`public/hands/${hand === 'L' ? 'left' : 'right'}.glb`), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), root = new Group();
+  const b = readFileSync(`static/hands/${hand === 'L' ? 'left' : 'right'}.glb`), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), root = new Group();
   for (const n of j.nodes) if (n.rotation) { const o = new Bone(); o.name = n.name; o.position.fromArray(n.translation); o.quaternion.fromArray(n.rotation); root.add(o); }
   return { rig: new HandRig(root, hand), at: (name: string) => new Vector3().setFromMatrixPosition(root.getObjectByName(name)!.matrix) };
 }

@@ -1,6 +1,7 @@
 // A flat keyboard seen from straight above, with modelled hands on it so that fingers can really bend.
 // A key is exactly as wide here as its lane in the falling notes. Finger numbers and the "move here" arrow
 // are drawn on a second canvas on top.
+import { asset } from '$app/paths';
 import {
   CanvasTexture, Color, CylinderGeometry, DirectionalLight, BackSide, DoubleSide, Group, MeshBasicMaterial, Vector2, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, OrthographicCamera,
   VSMShadowMap, PlaneGeometry, Scene, ShadowMaterial, SkinnedMesh, SRGBColorSpace, Vector3, WebGLRenderer, type Object3D,
@@ -17,7 +18,7 @@ import { handColor, pill, prep, T } from './theme';
 
 const DEPTH = 0.112, BLACK_H = 0.0115, LOW = 21, COUNT = 88;
 let models: Promise<Record<Hand, Object3D>> | null = null;
-const loadModels = () => (models ??= Promise.all(['left', 'right'].map(n => new GLTFLoader().loadAsync(`hands/${n}.glb`)))
+const loadModels = () => (models ??= Promise.all(['left', 'right'].map(n => new GLTFLoader().loadAsync(asset(`hands/${n}.glb` as 'hands/left.glb'))))
   .then(([l, r]) => ({ L: l.scene, R: r.scene })).catch(e => { models = null; throw e; }));
 
 interface Actor { rig: HandRig; group: Object3D; mat: MeshStandardMaterial | MeshBasicMaterial; line?: MeshBasicMaterial; sleeve: Group }

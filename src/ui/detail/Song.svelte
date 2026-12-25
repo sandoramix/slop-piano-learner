@@ -4,7 +4,7 @@
   import { unitsWith } from '../../lib/catalog';
   import { describeMove, planHand, type Move } from '../../lib/hands';
   import { sayNote, songTitle } from '../../lib/names.svelte';
-  import { href } from '../../lib/router.svelte';
+  import { href } from '../../lib/nav';
   import { barAt, type Score } from '../../lib/score';
   import { levelOf, levelWord, openSong, progress, songInfo } from '../../lib/store.svelte';
   import { fmtTime, plural } from '../../lib/util';

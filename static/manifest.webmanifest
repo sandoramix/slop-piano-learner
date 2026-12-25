@@ -1,0 +1,15 @@
+{
+  "name": "Piano Practice",
+  "short_name": "Piano",
+  "description": "Free piano lessons, songs and practice tools that listen to you play",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#080512",
+  "theme_color": "#080512",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
