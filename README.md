@@ -131,8 +131,8 @@ needs the repo's releases to be readable without a login (public repo) and the s
 every release. Install the first APK by hand from the release page.
 
 Until v0.3 the app was called Piano Practice (`dev.sandoramix.pianopractice`). Klaviatura has its own app id
-(`dev.sandoramix.klaviatura`), so Android installs it next to the old app and progress does not move by itself.
-Releases also carry the APK as `piano-practice.apk`, so the Update button of the old app leads to the new one.
+(`dev.sandoramix.klaviatura`), so Android installs it next to the old app, which no longer updates. Progress does not
+move by itself: make a backup in the old app (Settings → Saves) and restore it in Klaviatura.
 
 In the app: Settings → Your piano → Microphone → Input → **Phone audio**, then Start listening. Allow the microphone
 and the screen-capture prompt; pick **Entire screen** if asked. Capture is audio only, and a

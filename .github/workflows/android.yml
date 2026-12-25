@@ -100,7 +100,5 @@ jobs:
       - name: Attach APK and publish the release
         if: env.IS_RELEASE == 'true'
         run: |
-          # up to v0.3 the app was called Piano Practice and looks for this name: its Update button installs Klaviatura
-          cp dist/klaviatura.apk dist/piano-practice.apk
-          gh release upload "$GITHUB_REF_NAME" dist/klaviatura.apk dist/piano-practice.apk --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/klaviatura.apk --clobber
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest

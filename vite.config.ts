@@ -9,7 +9,7 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 export default defineConfig(({ mode }) => {
   const app = mode === 'app';
   return {
-    define: { __APP_VERSION__: JSON.stringify(version), __REPO__: JSON.stringify(process.env.GITHUB_REPOSITORY || 'sandoramix/slop-piano-learner') },
+    define: { __APP_VERSION__: JSON.stringify(version), __REPO__: JSON.stringify(process.env.GITHUB_REPOSITORY || 'sandoramix/slop-klaviatura') },
     build: { chunkSizeWarningLimit: 1300 },
     test: { include: ['tests/*.test.ts'] },
     plugins: [

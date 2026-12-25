@@ -12,7 +12,7 @@ if (!existsSync(main)) throw new Error('run `tauri android init` first (missing 
 
 const javaDir = join(main, 'java', ...pkg.split('.'));
 mkdirSync(javaDir, { recursive: true });
-const repo = process.env.GITHUB_REPOSITORY || 'sandoramix/slop-piano-learner';   // where the in-app updater looks for releases
+const repo = process.env.GITHUB_REPOSITORY || 'sandoramix/slop-klaviatura';   // where the in-app updater looks for releases
 for (const f of ['MainActivity.kt', 'AudioCaptureService.kt', 'MicCapture.kt', 'Updater.kt']) {
   const src = readFileSync(join(root, 'android-overlay', f), 'utf8').replaceAll('__PACKAGE__', pkg).replaceAll('__REPO__', repo);
   writeFileSync(join(javaDir, f), src);
