@@ -13,7 +13,7 @@
   import { page } from '$app/state';
   import { pathOf } from '#lib/slug.ts';
   import { go, href } from '#lib/nav.ts';
-  import { addMelody, allSongs, importFiles, levelOf, levelWord, prefs, removeSong, songAt, songInfo, songs, type Group, type Kin, type SongInfo } from '#lib/store.svelte.ts';
+  import { addMelody, allSongs, importFiles, levelOf, levelWord, prefs, removeSong, sectionsOf, songAt, songInfo, songs, type SongInfo } from '#lib/store.svelte.ts';
   import { plural } from '#lib/util.ts';
   const arg = $derived(page.params.id ?? ''), asked = $derived(songAt(arg));
   // links from before songs had short names
@@ -21,19 +21,19 @@
 
   let q = $state(''), level = $state('All'), add = $state(false), error = $state(''), melody = $state(''), name = $state('');
   let file: HTMLInputElement, removing = $state<SongInfo | null>(null);
-  const NAMES: [Group, string][] = [['classics', 'Course'], ['slavic', 'Slavic'], ['famous', 'Famous'], ['extra', 'Extra'], ['mine', 'Yours']];
   const ofLevel = $derived(allSongs().filter(s => level === 'All' || levelWord(levelOf(s)) === level));
-  const parts = $derived(NAMES.filter(([g]) => allSongs().some(s => s.group === g))), part = $derived(parts.some(p => p[0] === prefs.section) ? prefs.section : 'classics');
-  let kin = $state<Kin | 'all'>('all');
-  const KIN: [Kin | 'all', string][] = [['all', 'All'], ['ukrainian', 'Ukrainian'], ['folk', 'Other folk'], ['classical', 'Composers']];
+  const parts = $derived(sectionsOf(allSongs())), part = $derived(parts.some(p => p[0] === prefs.section) ? prefs.section : 'classics');
+  // the narrower choice a section offers when its songs name more than one "subcategory"
+  let sub = $state('');
+  const subs = $derived([...new Set(allSongs().flatMap(s => (s.group === part && s.sub ? [s.sub] : [])))]), only = $derived(subs.includes(sub) ? sub : '');
   // one section at a time; a search looks in all of them
   const words = $derived(q.toLowerCase().split(/\s+/).filter(Boolean));
-  const groups = $derived(parts.filter(([g]) => words.length || g === part).map(([g, name]) => ({ g, name, list: ofLevel.filter(s => { if (s.group !== g || (g === 'slavic' && !words.length && kin !== 'all' && s.kin !== kin)) return false; const hay = (s.title + ' ' + songTitle(s.id) + ' ' + (s.credit ?? '')).toLowerCase(); return words.every(w => hay.includes(w)); }).sort((a, b) => (g === 'mine' ? 0 : levelOf(a) - levelOf(b))) })).filter(x => x.list.length));
+  const groups = $derived(parts.filter(([g]) => words.length || g === part).map(([g, name]) => ({ g, name, list: ofLevel.filter(s => { if (s.group !== g || (only && !words.length && s.sub !== only)) return false; const hay = (s.title + ' ' + songTitle(s.id) + ' ' + (s.credit ?? '')).toLowerCase(); return words.every(w => hay.includes(w)); }).sort((a, b) => (g === 'mine' ? 0 : levelOf(a) - levelOf(b))) })).filter(x => x.list.length));
   const count = $derived(groups.reduce((n, x) => n + x.list.length, 0));
   // a song opened by a link shows its own section
-  $effect(() => { const s = asked && songInfo(asked); if (s) untrack(() => { prefs.section = s.group; if (s.kin !== kin) kin = 'all'; }); });
+  $effect(() => { const s = asked && songInfo(asked); if (s) untrack(() => { prefs.section = s.group; if (s.sub !== sub) sub = ''; }); });
   let top: HTMLElement;
-  function pick(g: Group) { prefs.section = g; q = ''; top.closest('.list')!.scrollTop = 0; scrollTo(0, 0); }
+  function pick(g: string) { prefs.section = g; q = ''; top.closest('.list')!.scrollTop = 0; scrollTo(0, 0); }
   const id = $derived(asked ?? groups[0]?.list[0].id ?? 'b:Ode to Joy');
   // next to the list, the song that plays also opens, so its hands can be watched. On a phone the list stays.
   const single = matchMedia('(max-width: 640px), (max-width: 860px) and (min-height: 481px)');
@@ -50,7 +50,7 @@
   {#snippet tools()}
     <div class="find" bind:this={top}><input type="search" placeholder="Search all songs" bind:value={q} aria-label="Search songs"><button onclick={() => { error = ''; add = true; }}><Plus size={18} /> Add</button></div>
     <nav class="parts" aria-label="Sections">{#each parts as [g, name] (g)}<button aria-pressed={!words.length && g === part} onclick={() => pick(g)}>{name}</button>{/each}</nav>
-    {#if part === 'slavic' && !words.length}<div class="kin small"><Seg label="Slavic songs" value={kin} options={KIN} onpick={v => { kin = v; top.closest('.list')!.scrollTop = 0; }} /></div>{/if}
+    {#if subs.length > 1 && !words.length}<div class="sub small"><Seg label="Narrow this section" value={only} options={[['', 'All'], ...subs.map(s => [s, s] as [string, string])]} onpick={v => { sub = v; top.closest('.list')!.scrollTop = 0; }} /></div>{/if}
     <div class="meta small muted"><span>{plural(count, 'song')}{words.length ? ' found' : ''}</span><select aria-label="Difficulty" bind:value={level}><option value="All">Any level</option>{#each ['Easy', 'Medium', 'Hard'] as l (l)}<option>{l}</option>{/each}</select></div>
     {#if songs.error}<p class="err small">{songs.error}</p>{/if}
   {/snippet}
@@ -87,6 +87,6 @@
 <style>
   .parts { display: flex; margin: 4px 0 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
   .parts button { flex: 1; min-height: 42px; padding: 6px 8px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); } .parts button:hover { color: var(--ink); } .parts button[aria-pressed=true] { color: var(--ink); border-bottom-color: var(--go); font-weight: 650; }
-  .kin :global(.seg) { width: 100%; } .kin :global(.seg button) { flex: 1; padding-inline: 6px; white-space: nowrap; }
+  .sub { overflow-x: auto; } .sub :global(.seg) { width: 100%; } .sub :global(.seg button) { flex: 1; padding-inline: 6px; white-space: nowrap; }
   .meta { display: flex; align-items: center; justify-content: space-between; } .meta select { min-height: 34px; padding-block: 3px; color: var(--ink); }
   .find { display: flex; gap: 8px; } .find input { flex: 1; min-width: 0; } .none { padding: 12px; }</style>

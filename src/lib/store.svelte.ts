@@ -34,7 +34,7 @@ export interface Prefs {
   midiIn: string; midiSound: boolean;
   orient: 'auto' | 'landscape'; noRotate: boolean;
   goal: number;                                  // minutes a day
-  section: Group;                                // last opened part of the song list
+  section: string;                               // last opened part of the song list
   site: string;                                  // Android: website the songs come from, "" = the one built in
   seen: boolean;                                 // has been past the landing page
 }
@@ -131,12 +131,8 @@ export function markDone(id: string) {
 export const isDone = (id: string) => progress.done.day === dayKey() && progress.done.ids.includes(id);
 
 // ---------- songs ----------
-/** Sections of the song list. extra: from the server's own folder. */
-export type Group = 'classics' | 'slavic' | 'famous' | 'extra' | 'mine';
-/** Within Slavic. */
-export type Kin = 'ukrainian' | 'folk' | 'classical';
-export interface SongInfo { id: string; title: string; credit?: string; group: Group; kin?: Kin; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
-interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; set?: 'slavic' | 'famous'; kin?: Kin; level?: number; by?: string; license?: string; url?: string; own?: boolean; v?: number; from?: string }
+export interface SongInfo { id: string; title: string; credit?: string; group: string; groupName: string; sub?: string; by?: string; license?: string; url?: string; sec: number; notes: number; level?: number }
+interface IndexEntry { title: string; file: string; credit?: string; len?: string; notes?: number; bars?: [number, number]; category?: string; subcategory?: string; level?: number; by?: string; license?: string; url?: string; own?: boolean; v?: number; from?: string }
 export const songs = $state<{ index: IndexEntry[]; mine: Record<string, Packed>; error: string }>({ index: [], mine: {}, error: '' });
 songs.mine = read<Record<string, Packed>>(LIB_KEY, {});
 
@@ -174,10 +170,18 @@ export async function connectSite(address: string) {
   throw new Error('No songs found there. Check the address, and that the website is this app and can be reached.');
 }
 const secOf = (len?: string) => { const [m, s] = (len ?? '0:0').split(':').map(Number); return m * 60 + s; };
+/** A section of the song list. Songs name theirs with "category"; the name in any case is the same section. */
+const section = (name: string) => ({ group: name.toLowerCase(), groupName: name });
+/** The sections these songs make: the course first, then categories as they appear, then Extra and your own. */
+export function sectionsOf(list: SongInfo[]): [string, string][] {
+  const found = new Map<string, string>(), rank = (g: string) => (g === 'classics' ? 0 : g === 'extra' ? 2 : g === 'mine' ? 3 : 1);
+  for (const s of list) if (!found.has(s.group)) found.set(s.group, s.groupName);
+  return [...found].sort((a, b) => rank(a[0]) - rank(b[0]));
+}
 const library = $derived<SongInfo[]>([
-    ...Object.entries(songs.mine).map(([k, p]) => ({ id: 'l:' + k, title: k, group: 'mine' as const, sec: p.measures.at(-1)?.[1] ?? 0, notes: p.notes.length })),
-    ...PIECES.map(p => ({ id: 'b:' + p.title, title: p.title, credit: p.credit, group: 'classics' as const, sec: p.sec, notes: p.notes, level: p.level })),
-    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, group: s.from ? 'extra' as const : s.set ?? 'famous' as const, kin: s.kin, sec: secOf(s.len), notes: s.notes ?? 0, level: s.level, by: s.by, license: s.license, url: s.url })),
+    ...Object.entries(songs.mine).map(([k, p]) => ({ id: 'l:' + k, title: k, group: 'mine', groupName: 'Yours', sec: p.measures.at(-1)?.[1] ?? 0, notes: p.notes.length })),
+    ...PIECES.map(p => ({ id: 'b:' + p.title, title: p.title, credit: p.credit, group: 'classics', groupName: 'Course', sec: p.sec, notes: p.notes, level: p.level })),
+    ...songs.index.map(s => ({ id: 'm:' + s.title, title: s.title, credit: s.credit, ...section(s.category?.trim() || (s.from ? 'Extra' : 'Famous')), sub: s.subcategory?.trim() || undefined, sec: secOf(s.len), notes: s.notes ?? 0, level: s.level, by: s.by, license: s.license, url: s.url })),
 ]);
 export const allSongs = () => library;
 const nameSongs = () => setSongs(allSongs().map(s => s.id));
